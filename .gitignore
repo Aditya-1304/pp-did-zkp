@@ -1,0 +1,28 @@
+# Rust
+/target/
+**/target/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Secrets / issuer state
+*.key
+*.secret
+secrets/
+issuer-state/
+
+# Runtime databases
+*.db
+*.db-shm
+*.db-wal
+
+# OS/editor
+.DS_Store
+*.swp
+*.swo
