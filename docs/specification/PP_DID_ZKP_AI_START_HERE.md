@@ -10,21 +10,28 @@ Implement the researched, validated, and frozen architecture one RED/GREEN slice
 
 When documents disagree, use this authority order:
 
-1. `PP_DID_ZKP_Technical_Specification_v1.1.md` — normative protocol and security contract.
-2. `docs/validation/iteration4/FINDINGS.md` plus the archived evidence — validated backend/API/serialization/runtime facts.
-3. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md` — module boundaries and implementation flow.
-4. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md` — current sequencing and milestone gates.
-5. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` — rationale, literature, comparisons, and panel explanations.
+1. `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md` — compact normative register for protocol-critical constants.
+2. `PP_DID_ZKP_Technical_Specification_v1.2_Post_Iteration4.md` — normative protocol, security, data-model, and system contract.
+3. `docs/validation/iteration4/FINDINGS.md` together with the archived Iteration-4 evidence — validated backend/API/serialization/runtime facts.
+4. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.2_Post_Iteration4.md` — module boundaries, dependency direction, flows, and implementation architecture.
+5. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md` — implementation sequence and milestone gates only.
+6. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_v1.2_Post_Iteration4.md` — rationale, literature, comparisons, security explanations, and panel preparation.
+
+If the Protocol Constants register and Technical Specification appear to conflict, STOP and report the conflict rather than choosing one value silently.
+
+Historical Review-1 documents and all pre-Iteration-4 documents are non-normative. They may be used to understand project evolution and college-scope continuity, but not as implementation instructions.
 
 ## Read in this order
 
-1. This file.
-2. `PP_DID_ZKP_Technical_Specification_v1.1.md`.
-3. `docs/validation/iteration4/FINDINGS.md` and `iteration4-output.txt`.
-4. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md`.
-5. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`.
-6. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` when rationale or research context is needed.
-7. `experiments/iteration4-poc/` only as frozen implementation evidence and a regression reference; do not edit it while building production crates.
+1. `PP_DID_ZKP_AI_START_HERE.md`
+2. `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md`
+3. `PP_DID_ZKP_Technical_Specification_v1.2_Post_Iteration4.md`
+4. `docs/validation/iteration4/FINDINGS.md`
+5. `docs/validation/iteration4/iteration4-output.txt`
+6. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.2_Post_Iteration4.md`
+7. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`
+8. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_v1.2_Post_Iteration4.md` only when rationale, literature context, comparisons, or panel-safe explanations are needed.
+9. `experiments/iteration4-poc/` only as frozen implementation evidence and a regression reference. Do not edit it while building production crates.
 
 ## Architecture in one paragraph
 
@@ -32,25 +39,57 @@ The system has two independent issuers (university and employer), a local holder
 
 ## Non-negotiable rules
 
-- Only `crypto-adapter` imports `credx`.
-- No raw credential transmission in the main flow.
-- No plaintext `holder_link_secret` outside unlocked wallet memory.
-- No blockchain in the core.
-- No arbitrary PDF/OCR/Aadhaar/PAN/passport core support.
+- Only `crypto-adapter` may import `credx`, `blsful`, or `bulletproofs-bls`.
+- `credential-profiles` is a standalone backend-independent crate. It owns credential-profile identifiers, versions, claim counts, exact claim indexes, and semantic validation rules.
+- `domain-model` must remain backend-independent.
+- `protocol` owns protocol constants, RFC 8785 canonicalization rules, JCS integer validation, request/definition digests, schema-ID construction, statement/generator derivation, presentation limits, and canonical API/wire constants.
+- No raw credential transmission in the main verification flow.
+- No plaintext `holder_link_secret` outside unlocked wallet Rust memory.
+- No blockchain in the mandatory core.
+- No arbitrary PDF/OCR/Aadhaar/PAN/passport support in the mandatory core.
 - No random production statement IDs.
 - DID resolution is not issuer trust.
-- The verifier's stored request is authoritative; never use a holder-supplied policy as the verification source of truth.
-- `request_digest` and the 32-byte nonce are separate bindings.
-- `IssuerCredentialDefinitionV1` is static/bootstrap-authenticated material; dynamic revocation state is separate.
-- Core revocation result is `NOT_CHECKED` until a real non-revocation proof is implemented.
-- Equality of hidden link secrets is described as **same hidden holder binding under the trusted-issuance assumption**, not legal/biometric same-person proof.
-- Blind issuance uses `Issuer::blind_sign_credential()`. Never call `BlindCredentialRequest::verify()` directly.
-- Presentation transport uses the validated Serde BARE representation.
-- Issuer public state uses Serde JSON. Issuer secret state uses an explicit versioned Serde JSON plaintext representation protected by authenticated encryption at rest; never persist it as plaintext or Serde BARE.
-- Enforce envelope/version and byte limits before presentation deserialization. Contain dependency panics inside `crypto-adapter`; malformed, truncated, random range-proof, and oversized inputs must be rejected without terminating the verifier process.
-- Preserve `credx` 0.2.1 at revision `691297a7f9ffcc1f51a5d30741086402d64544c9` and the archived validated `Cargo.lock`. Dependency changes require a new recorded validation run.
+- The verifier's server-stored request is authoritative. Never use holder-supplied policy values as the verification source of truth.
+- `request_digest` and the independent 32-byte presentation nonce are separate security bindings.
+- `PresentationSchema.id` is exactly:
+
+  ```text
+  "ppdidzkp:req:v1:" || BASE64URL_NO_PAD(request_digest)
+  ```
+
+  Never use the bare request digest, another prefix, padded base64url, or standard Base64.
+- The six v1 range logical names are exactly:
+  education.isced_level
+  employment.annual_income_inr
+  education.valid_from_day
+  education.valid_until_day
+  employment.valid_from_day
+  employment.valid_until_day
+- Generator derivation uses those logical names directly. Do not prepend commit. or range. to the generator logical name.
+- Integer-valued fields entering RFC 8785 JCS must be inside:
+  [-9007199254740991, 9007199254740991]
+  Internal credential/backend arithmetic may remain signed 64-bit after validation.
+- IssuerCredentialDefinitionV1 is static/bootstrap-authenticated material. Dynamic revocation state is separate.
+- Core revocation result is NOT_CHECKED until a real non-revocation proof is implemented and verified.
+- Equality of hidden link secrets is described as same hidden holder binding under the trusted-issuance assumption, not legal, biometric, or unconditional same-person proof.
+- Blind issuance uses Issuer::blind_sign_credential(). Never call BlindCredentialRequest::verify() directly.
+- Presentation wire serialization uses the validated Serde BARE representation.
+- IssuerPublic<BbsScheme> uses the validated Serde JSON representation.
+- Issuer<BbsScheme> secret-state plaintext representation uses explicit versioned Serde JSON and must be authenticated-encrypted before persistence. Never persist it as plaintext or Serde BARE.
+- Issuer/verifier service identities are created only through explicit bootstrap.
+- Ordinary service startup must never generate replacement BBS issuer state, Ed25519 DID keys, or service master secrets.
+- Each long-lived issuer/verifier service has its own independent 32-byte master secret protecting private persistent records with XChaCha20-Poly1305.
+- Missing, malformed, mismatched, or undecryptable required service secrets are fatal startup errors. Never silently regenerate identity.
+- crypto_adapter::decode_presentation_bounded() is the sole production path from untrusted presentation input into a backend Presentation<BbsScheme>.
+- HTTP/application/verifier crates must never directly call serde_bare::from_slice::<Presentation<_>>() on untrusted input.
+- Hostile presentation input must be subject to version checks, encoded-size limits, decoded-size limits, strict transport decoding, panic-contained backend deserialization, structural validation, and stable application error mapping.
+- Preserve credx 0.2.1 at revision:
+  691297a7f9ffcc1f51a5d30741086402d64544c9
+  and preserve the archived validated Cargo.lock. Dependency changes require a new recorded validation event.
+- Use only the canonical v1 HTTP routes defined in the Technical Specification and Protocol Constants register. Do not resurrect aliases from older planning documents.
 - Use synthetic data only.
-- Do not claim full W3C BBS or OpenID4VP conformance.
+- Do not claim full W3C BBS conformance.
+- Do not claim complete OpenID4VP implementation.
 
 ## Current milestone
 

@@ -447,6 +447,31 @@ range.employment.valid_until_day
 
 No random statement IDs.
 
+## 9.1.1 Exact v1 range logical names
+
+The deterministic range compiler accepts exactly these six logical names:
+
+```text
+education.isced_level
+employment.annual_income_inr
+education.valid_from_day
+education.valid_until_day
+employment.valid_from_day
+employment.valid_until_day
+```
+For an exact logical name X:
+commit_statement_id = "commit." || X
+range_statement_id  = "range."  || X
+
+message_generator_domain =
+    "PPDIDZKP-V1:commit:" || X || ":message"
+
+blinder_generator_domain =
+    "PPDIDZKP-V1:commit:" || X || ":blinder"
+X never contains commit. or range..
+These values must come from the shared protocol implementation and must have golden/snapshot tests. Do not derive them from UI/display labels.
+
+
 ## 9.2 Exact proof relation
 
 For education credential `C_U`, employment credential `C_E`, hidden link secrets `s_U,s_E`, hidden ISCED `L`, hidden income `I`, verification day `D`, and income threshold `T`:
@@ -466,8 +491,13 @@ AND validUntil(C_E) >= D
 The complete transcript is additionally bound to:
 
 ```text
-PresentationSchema.id = base64url(request_digest)
-nonce = exact 32-byte verifier nonce
+PresentationSchema.id =
+    "ppdidzkp:req:v1:"
+    || BASE64URL_NO_PAD(request_digest)
+
+nonce = exact decoded 32-byte verifier nonce
+
+The schema-ID prefix and encoding are protocol-critical. Wallet and verifier must call the same shared function from the protocol crate. Do not implement separate string-formatting logic or use the bare request digest.
 ```
 
 ## 9.3 API exposed by crypto-adapter
@@ -708,30 +738,53 @@ If you have less time, **Days 1-6 matter more than Day 7**.
 
 ---
 
-# 15. Minimal HTTP/API surface for the first build
+# 15. Canonical v1 HTTP/API surface
 
-Keep service APIs tiny.
+Keep the first service APIs small, but use the final canonical v1 route names from the Technical Specification and Protocol Constants register.
+
+Do not create aliases from earlier planning drafts.
 
 ## University / Employer issuer
 
 ```text
-GET  /.well-known/project-issuer-definition
-POST /v1/issuance/session
-POST /v1/issuance/blind-credential
-```
-
-## Verifier
-
-```text
-POST /v1/requests
-GET  /v1/requests/{request_id}
+GET  /health
+GET  /.well-known/did.json
+GET  /v1/credential-definition
+POST /v1/issuance/sessions
+POST /v1/credentials/blind-issue
+POST /v1/issuance/sessions
+Responsibilities:
+- perform the controlled simulated issuer-authentication flow;
+- identify the issuer's internal subject record;
+- create a short-lived one-time issuance session;
+- return the issuance-session identifier.
+POST /v1/credentials/blind-issue
+Accepts only:
+- supported protocol/profile version;
+- issuance-session identifier;
+- blind credential request.
+The issuer selects authoritative claims from its own synthetic dataset.
+The holder must never provide authoritative degree, ISCED, employment, or income values through this endpoint.
+Verifier
+GET  /health
+GET  /.well-known/did.json
+POST /v1/verification-requests
+GET  /v1/verification-requests/{request_id}
 POST /v1/presentations
-GET  /v1/results/{request_id}
+A separate mandatory:
+GET /v1/results/{request_id}
+route does not exist in v1.
+If the UI later needs persisted result retrieval, introduce it only through an explicit architecture/API decision rather than silently treating an older draft route as normative.
+Forbidden obsolete aliases
+Do not implement these older planning names:
+/.well-known/project-issuer-definition
+/v1/issuance/session
+/v1/issuance/blind-credential
+/v1/requests
+/v1/requests/{request_id}
+/v1/results/{request_id}
+The canonical route set is a shared application contract and should be tested as such.
 ```
-
-Do not create CRUD endpoints for every internal object just because a framework makes it easy.
-
----
 
 # 16. First UI after the 50% core
 
@@ -788,47 +841,120 @@ Avoid one giant “implemented project” commit. It will make debugging and rep
 
 # 18. AI coding-agent rules
 
-When you give this project to Codex/another coding agent, include these instructions:
+When you give this project to Codex or another coding agent, include these instructions:
 
 ```text
 You are implementing a frozen final-year project architecture.
-Iteration 4 has passed. Do not treat it as pending or edit its archived evidence.
+
+Iteration 4 has passed. Do not treat it as pending and do not modify its archived evidence.
+
+Read files in the exact authority/ingestion order specified below.
+
+The PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md file and Technical Specification v1.2 are normative for protocol-critical implementation values.
+
 Do not redesign the protocol unless new evidence explicitly reopens an architecture decision.
-Read AI_START_HERE, Technical Specification v1.1, Iteration-4 FINDINGS/output, Architecture Plan v1.1, and this build plan first.
-Implement one milestone at a time.
-Use meaningful RED/GREEN slices. Before adding a test, state the realistic bug it catches that is not already covered.
-Do not add unrelated libraries/features.
-Do not import credx outside crypto-adapter.
-Use Issuer::blind_sign_credential(); never call BlindCredentialRequest::verify() directly.
-Use Serde BARE for presentation transport.
-Use versioned Serde JSON plaintext under authenticated encryption for issuer secret-state persistence; never use Serde BARE or plaintext at rest.
-Bound presentation sizes before deserialization and contain dependency panics in crypto-adapter. Hostile inputs must reject without terminating the verifier process.
+
+Implement one milestone at a time using meaningful RED/GREEN slices.
+
+Before adding a test, state the realistic bug that the test catches which is not already covered.
+
+Do not add unrelated libraries or features.
+
+Only crypto-adapter may import credx, blsful, or bulletproofs-bls.
+
+credential-profiles is a standalone backend-independent crate and owns exact profile/index semantics.
+
 Do not expose raw credentials or holder_link_secret over HTTP.
-Do not trust holder-supplied verification policy; verifier loads its stored request by request_id.
-Do not generate random production statement IDs.
+
+The verifier's server-stored VerificationRequestV1 is authoritative. Never trust a holder-supplied policy as the source of verification semantics.
+
+PresentationSchema.id is exactly:
+"ppdidzkp:req:v1:" + BASE64URL_NO_PAD(request_digest)
+
+Do not use another prefix or the bare digest.
+
+Use only the six frozen v1 range logical names from PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md.
+
+Do not generate random production statement IDs or commitment generators.
+
+Integer fields entering RFC 8785 JCS must remain in:
+[-9007199254740991, 9007199254740991]
+
+Use Issuer::blind_sign_credential().
+Never call BlindCredentialRequest::verify() directly.
+
+Use Serde BARE for presentation transport.
+
+Use versioned Serde JSON plaintext under authenticated encryption for issuer secret-state persistence.
+Never persist issuer state as plaintext or Serde BARE.
+
+Issuer/verifier identity material is created only through explicit bootstrap.
+Ordinary startup never regenerates issuer state, Ed25519 DID keys, or service master secrets.
+
+crypto_adapter::decode_presentation_bounded() is the sole production decoder for attacker-controlled presentation input.
+
+Bound encoded and decoded presentation sizes before backend deserialization.
+
+Contain unwinding dependency panics inside crypto-adapter or isolate decoding in a worker process when the build panic strategy cannot recover in process.
+
+Malformed, truncated, random range-proof, and oversized input must reject without terminating the verifier.
+
 Do not conflate DID resolution with issuer trust.
-Do not claim revocation unless a revocation proof is actually verified.
-Every milestone must include tests before moving to the next one.
-If the code conflicts with the written frozen architecture, stop and report the conflict rather than silently changing the design.
+
+Use only the canonical v1 HTTP routes from the Technical Specification/Protocol Constants register.
+
+Do not claim non-revocation unless a real non-revocation proof was verified.
+The mandatory core reports NOT_CHECKED.
+
+Every milestone must include positive, negative, and where relevant restart/process-safety tests before moving on.
+
+If implementation conflicts with a frozen protocol value or validated Iteration-4 behavior, STOP and report the conflict instead of silently changing the architecture.
 ```
 
 ---
 
 # 19. Ingestion order for an AI agent
 
-Give the agent files in this order:
+Give the coding agent the files in this exact order:
 
 1. `PP_DID_ZKP_AI_START_HERE.md`
-2. `PP_DID_ZKP_Technical_Specification_v1.1.md`
-3. `docs/validation/iteration4/FINDINGS.md`
-4. `docs/validation/iteration4/iteration4-output.txt`
-5. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md`
-6. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`
-7. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` when rationale or literature context is needed.
-8. `experiments/iteration4-poc/` only as frozen evidence/reference.
+2. `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md`
+3. `PP_DID_ZKP_Technical_Specification_v1.2_Post_Iteration4.md`
+4. `docs/validation/iteration4/FINDINGS.md`
+5. `docs/validation/iteration4/iteration4-output.txt`
+6. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.2_Post_Iteration4.md`
+7. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`
+8. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_v1.2_Post_Iteration4.md` only when rationale, literature, comparisons, or panel explanations are required.
+9. `experiments/iteration4-poc/` only as frozen implementation evidence and regression reference.
 
-The technical specification defines the contract. The archived Iteration-4 files establish validated backend facts. The architecture plan defines boundaries. This build plan defines order. The handbook teaches context and rationale.
+Authority meaning:
 
+```text
+AI_START_HERE
+    -> tells the agent how to behave
+
+PROTOCOL_CONSTANTS_V1
+    -> exact machine-oriented protocol constants
+
+Technical Specification v1.2
+    -> normative semantics and security contract
+
+Iteration-4 evidence
+    -> validated backend/API/runtime facts
+
+Architecture Plan v1.2
+    -> crate boundaries and system flow
+
+Build-to-50
+    -> implementation sequence only
+
+Handbook
+    -> rationale and research explanation
+
+Iteration-4 PoC
+    -> frozen reference implementation evidence
+Historical Review-1 material, old PDFs/PPTs, v1.0/v1.1 implementation documents, and pre-Iteration-4 documents are non-normative. Do not use them to choose implementation constants or APIs.
+```
 ---
 
 # 20. The next command-level step
