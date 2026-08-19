@@ -1,12 +1,12 @@
 # Privacy-Preserving DID Verification Framework Using ZKP
-## Frozen Architecture and Implementation Plan v1.1 — Post-Iteration-4
+## Frozen Architecture and Implementation Plan v1.2 — Pre-Implementation Freeze
 
 **Freeze date:** 2026-08-10  
 **Post-validation update:** 2026-08-19  
-**Status:** Iteration 4 PASSED; Production Milestone 1 is now active.  
-**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.1.md`
+**Status:** Iteration 4 PASSED; v1.2 resolves the pre-build consistency issues and Production Milestone 1 is now active.  
+**Companion documents:** `PP_DID_ZKP_Technical_Specification_v1.2_Post_Iteration4.md` and `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md`
 
-> The archived Iteration-4 evidence and the v1.1 technical specification supersede pre-validation instructions. Protocol claim indexes, statement IDs, DID/trust semantics, the exact compound relation, and the core `NOT_CHECKED` revocation boundary are unchanged.
+> The archived Iteration-4 evidence, v1.2 technical specification, and v1 constants register supersede pre-validation instructions. Protocol claim indexes, statement IDs, DID/trust semantics, the exact compound relation, benchmark results, and the core `NOT_CHECKED` revocation boundary are unchanged.
 
 ---
 
@@ -180,11 +180,16 @@ pp-did-zkp/
 │
 ├── crates/
 │   ├── domain-model/
-│   │   ├── credential_profiles.rs
 │   │   ├── verification_request.rs
 │   │   ├── issuer_definition.rs
 │   │   ├── verification_result.rs
 │   │   └── errors.rs
+│   │
+│   ├── credential-profiles/
+│   │   ├── education.rs
+│   │   ├── employment_income.rs
+│   │   ├── indexes.rs
+│   │   └── validation.rs
 │   │
 │   ├── protocol/
 │   │   ├── canonicalization.rs
@@ -276,6 +281,7 @@ The dependency graph is intentionally one-directional.
 ```mermaid
 flowchart LR
     DM[domain-model]
+    CP[credential-profiles]
     P[protocol]
     CA[crypto-adapter]
     DR[did-resolver]
@@ -285,8 +291,10 @@ flowchart LR
     VC[verifier-core]
     APPS[apps]
 
+    CP --> DM
     P --> DM
     CA --> DM
+    CA --> CP
     CA --> P
     DR --> DM
     ID --> DM
@@ -294,11 +302,13 @@ flowchart LR
     ID --> DR
     TP --> DM
     WC --> DM
+    WC --> CP
     WC --> P
     WC --> CA
     WC --> DR
     WC --> ID
     VC --> DM
+    VC --> CP
     VC --> P
     VC --> CA
     VC --> DR
@@ -310,13 +320,19 @@ flowchart LR
 
 Rules:
 
-1. only `crypto-adapter` imports `credx`;
-2. domain objects never depend on Tauri/Axum;
-3. HTTP request DTOs are converted to domain types at service edges;
-4. SQLite types never leak into domain interfaces;
-5. DID resolver does not make trust decisions;
-6. trust policy never verifies BBS proofs;
-7. UI never receives secret-bearing backend types.
+1. only `crypto-adapter` imports `credx`, `blsful`, or `bulletproofs-bls`;
+2. `domain-model` remains backend-independent and domain objects never depend on Tauri/Axum;
+3. `credential-profiles` owns protocol-critical profile identifiers, versions, claim counts, claim order/index semantics, and backend-independent validation, but contains no backend-specific types;
+4. `protocol` owns application-level canonicalization, JCS integer validation, digests, domain separation, schema-ID construction, presentation limits, protocol versions, and wire constants;
+5. HTTP request DTOs are converted to domain types at service edges;
+6. SQLite types never leak into domain interfaces;
+7. DID resolver does not make trust decisions;
+8. trust policy never verifies BBS proofs;
+9. UI never receives secret-bearing backend types.
+
+## 6.1 Canonical JSON numeric invariant
+
+Before RFC 8785 JCS canonicalization, `protocol` validates every integer-valued member of a hashed or signed application object. The inclusive accepted range is `[-9007199254740991, 9007199254740991]`. Internal credential/backend arithmetic remains signed `i64` after that boundary. Values outside the JCS-safe range, non-finite numbers, fractional representations for integer fields, and negative zero fail before hashing or signing.
 
 ---
 
@@ -414,11 +430,55 @@ Service startup is:
 
 ```text
 read config
- -> unlock/load issuer state
+ -> load existing 32-byte service master secret
+ -> authenticate/decrypt Ed25519 and issuer state
  -> load frozen definition
- -> verify internal consistency
+ -> verify service identity, DID key, and definition consistency
  -> start HTTP listener
 ```
+
+Ordinary startup is load-only. A missing, malformed, unauthentic, mismatched, or unreadable master secret, encrypted state envelope, Ed25519 key, issuer state, DID public artifact, or frozen definition is fatal. Startup never calls `Issuer::new`, generates an Ed25519 key or master secret, overwrites state, or silently repairs identity.
+
+## 8.4 Service identity bootstrap and encrypted state
+
+Each issuer and the verifier has an independent cryptographically random 32-byte service master secret. Each issuer also has its BBS state and an Ed25519 `assertionMethod` definition-signing key; the verifier has an Ed25519 `authentication` request-signing key. These values are created only by an explicit, non-overwriting bootstrap command.
+
+Every persistent secret object is wrapped independently:
+
+```text
+versioned secret plaintext
+  -> XChaCha20-Poly1305
+     key: service-local 32-byte master secret
+     nonce: fresh random 24 bytes per encryption
+     AAD: storage version + service role + service ID + object type + key ID
+  -> authenticated encrypted envelope
+```
+
+The master secret is supplied separately through a permission-restricted secret file or environment/secret-manager injection and is never stored beside the ciphertext as ordinary application data. Startup decrypts and validates every required object before binding the HTTP listener. Rotation, migration, overwrite, and recovery are explicit administrative operations; none are automatic fallback behavior.
+
+## 8.5 Canonical v1 HTTP routes
+
+Issuer services expose exactly:
+
+```text
+GET  /health
+GET  /.well-known/did.json
+GET  /v1/credential-definition
+POST /v1/issuance/sessions
+POST /v1/credentials/blind-issue
+```
+
+The verifier exposes exactly:
+
+```text
+GET  /health
+GET  /.well-known/did.json
+POST /v1/verification-requests
+GET  /v1/verification-requests/{request_id}
+POST /v1/presentations
+```
+
+Older aliases such as `/v1/requests`, `/v1/issuance/session`, `/v1/issuance/blind-credential`, `/.well-known/project-issuer-definition`, or `/v1/results/{request_id}` are non-normative and are not part of the mandatory v1 API.
 
 ---
 
@@ -522,7 +582,7 @@ sequenceDiagram
     C->>C: Add 2 SignatureStatements
     C->>C: Add EqualityStatement(link_secret indexes)
     C->>C: Add 6 Commitment/Range pairs
-    C->>C: Schema ID = request digest
+    C->>C: Schema ID = "ppdidzkp:req:v1:" + BASE64URL_NO_PAD(request_digest)
     C->>C: Decode 32-byte nonce
     C->>C: Presentation::create
     C-->>W: BARE presentation bytes
@@ -554,7 +614,9 @@ sequenceDiagram
     V->>T: Check definitions trusted for profiles
     T-->>V: Trust decisions
     V->>C: Trusted definitions + stored request + bounded presentation
-    C->>C: Enforce version/size; panic-contained deserialize
+    C->>C: decode_presentation_bounded(input, expected schema shape)
+    C->>C: Strict base64url + encoded/decoded limits
+    C->>C: Panic-contained deserialize + structural validation
     C->>C: Rebuild presentation schema
     C->>C: Presentation::verify
     C-->>V: Crypto result
@@ -562,6 +624,10 @@ sequenceDiagram
     DB-->>V: affected_rows = 1
     V-->>W: Structured verification result
 ```
+
+`crypto_adapter::decode_presentation_bounded()` is the sole untrusted presentation decode path. Before allocation-heavy/backend work it rejects unsupported versions, non-canonical base64url, more than `87_382` encoded characters, or more than `65_536` decoded/binary bytes. Serde BARE deserialization and immediate validation against the exact compiled statement/proof and disclosure shape run inside one unwind-containment boundary. Size violations map to `PRESENTATION_TOO_LARGE`; base64, Serde, backend-decoder errors, and unwinding panics map to `PRESENTATION_DESERIALIZATION_FAILED`; structural mismatch maps to `PRESENTATION_STRUCTURE_INVALID`. No raw backend error or panic payload crosses the service API.
+
+Neither HTTP handlers nor `verifier-core` may call `serde_bare::from_slice` or any backend decoder directly. The production panic strategy must support unwinding for this boundary, or decoding must be isolated in a worker process; an aborting panic cannot be caught in process.
 
 ---
 
@@ -619,17 +685,47 @@ Income threshold remains request-configurable.
 
 # 16. Statement Compiler Constants
 
-Store protocol constants in one file and test them.
+Store all protocol constants in the shared `protocol` crate, mirror them in `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md`, and snapshot-test them.
 
 ```text
 SIG_EDU = sig.education
 SIG_EMP = sig.employment
 EQ_LINK = eq.holder_link_secret
+
+RANGE_LOGICAL_EDU_ISCED = education.isced_level
+RANGE_LOGICAL_EMP_INCOME = employment.annual_income_inr
+RANGE_LOGICAL_EDU_VALID_FROM = education.valid_from_day
+RANGE_LOGICAL_EDU_VALID_UNTIL = education.valid_until_day
+RANGE_LOGICAL_EMP_VALID_FROM = employment.valid_from_day
+RANGE_LOGICAL_EMP_VALID_UNTIL = employment.valid_until_day
+
+REQUEST_SCHEMA_ID_PREFIX = ppdidzkp:req:v1:
 ```
 
-Commitment/range IDs and generator-domain strings must exactly match the technical specification.
+For each exact range logical name `X`:
 
-Add snapshot tests that serialize the generated presentation schema for a known request and compare its digest to a checked-in golden value. A change to that golden value requires an explicit architecture decision record.
+```text
+commit statement ID = "commit." || X
+range statement ID  = "range."  || X
+
+message generator domain =
+    "PPDIDZKP-V1:commit:" || X || ":message"
+
+blinder generator domain =
+    "PPDIDZKP-V1:commit:" || X || ":blinder"
+```
+
+`X` never includes `commit.` or `range.`. Holder and verifier derive:
+
+```text
+PresentationSchema.id =
+    REQUEST_SCHEMA_ID_PREFIX
+    || BASE64URL_NO_PAD(request_digest)
+```
+
+They call the same `protocol` crate implementation and do not carry ad-hoc formatting logic.
+
+Add golden/snapshot tests for every claim index, statement ID, range logical name, generator-domain string, request digest prefix, schema-ID prefix and formatting result, JCS integer boundary, canonical route set, and presentation-size limit. Also serialize the generated presentation schema for a known request and compare its digest to a checked-in golden value. A golden-value change requires an explicit architecture decision record and, where cryptographically relevant, a revalidation run.
 
 ---
 
@@ -811,6 +907,7 @@ The UI should display high-level reason codes rather than raw cryptographic exce
 ## Unit tests
 
 - JCS/digest deterministic vectors;
+- JCS safe-integer boundary and out-of-range rejection;
 - epoch-day conversion;
 - fixed claim indexes;
 - generator-domain strings;
@@ -826,6 +923,7 @@ The UI should display high-level reason codes rather than raw cryptographic exce
 - encrypted, versioned JSON issuer-state round-trip;
 - independent presentation-schema reconstruction;
 - serialization tampering;
+- direct external use of backend presentation decoders is forbidden by code ownership/review checks;
 - malformed, truncated, random range-proof, and oversized payloads reject without uncaught panic or process termination;
 - a valid proof still verifies after each hostile decode attempt.
 
@@ -1281,6 +1379,11 @@ Normal implementation inconvenience is not a reason to redesign the architecture
 - Iteration 4 is complete and shall not be presented as pending work.
 - The exact proof relation, claim ordering, statement identifiers, verifier-request binding, DID authentication versus trust separation, and revocation boundary remain normative.
 - Only `crypto-adapter` may depend directly on `credx`, `blsful`, or `bulletproofs-bls`.
+- `credential-profiles` is a standalone backend-independent crate and owns exact profile and claim-index semantics.
+- `PresentationSchema.id` is exactly `"ppdidzkp:req:v1:" || BASE64URL_NO_PAD(request_digest)`.
+- The six range logical names and their twelve generator domains are exact constants; logical names never include `commit.` or `range.`.
+- Integer-valued members of JCS-hashed/signed objects remain within `[-9007199254740991, 9007199254740991]`.
 - Blind issuance must use `Issuer::blind_sign_credential()` and must not directly call `BlindCredentialRequest::verify()`.
 - Presentation transport remains Serde BARE; issuer secret-state persistence is versioned Serde JSON plaintext under encryption at rest.
-- Every untrusted decode path has explicit size limits and converts malformed-input panics into process-safe rejection.
+- Issuer/verifier Ed25519 keys and independent 32-byte service master secrets use explicit non-overwriting bootstrap and fail-closed load lifecycles; ordinary startup never regenerates them.
+- `crypto_adapter::decode_presentation_bounded()` is the only untrusted presentation decode path and enforces encoded/decoded size limits, panic containment, structural validation, and stable error mapping.

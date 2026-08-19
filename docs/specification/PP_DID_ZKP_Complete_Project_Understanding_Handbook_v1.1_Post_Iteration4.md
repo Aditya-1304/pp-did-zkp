@@ -12,7 +12,7 @@ Internal learning and technical reference document
 
 Post-validation revision: 19 August 2026
 
-Document status: Post-Iteration-4 implementation handbook. When older wording conflicts with this revision, the v1.1 Technical Specification and archived `docs/validation/iteration4/FINDINGS.md` take precedence. The exact protocol relation, claim indexes, statement IDs, DID/trust separation, and mandatory-core revocation boundary were not changed by validation.
+Document status: Post-Iteration-4 implementation handbook aligned to the v1.2 Pre-Implementation Freeze. When older wording conflicts with this revision, `PP_DID_ZKP_Technical_Specification_v1.2_Post_Iteration4.md`, `PP_DID_ZKP_PROTOCOL_CONSTANTS_V1.md`, and archived `docs/validation/iteration4/FINDINGS.md` take precedence. The exact protocol relation, claim indexes, statement IDs, DID/trust separation, benchmark evidence, and mandatory-core revocation boundary were not changed by the freeze.
 
 Primary purpose: This document is written for the project team to study. It explains not only what will be built, but why every important choice was made, how the pieces connect, which claims are safe to make, which claims would be technically wrong, and how to answer a panel that challenges the design.
 
@@ -732,6 +732,13 @@ The project-level numeric type is signed 64-bit integer. The crypto backend conv
 The implementation supports 64-bit Rust targets only.
 
 
+### Integer representation in canonical JSON protocol objects
+
+The backend may use signed 64-bit integers internally after validation. Every integer-valued member of an application object hashed or signed with RFC 8785 JCS must be within the inclusive range `[-9007199254740991, 9007199254740991]`. This covers timestamps, epoch days, numeric profile/policy versions, thresholds, issuer-definition validity values, and revocation-state sequence/time values.
+
+Reject the entire object before hashing or signing when an integer is outside this range. Integer fields do not accept fractions, `NaN`, infinity, or negative zero. A future version that needs a larger exact value must specify a canonical decimal string.
+
+
 ## 33. Issuer Bootstrap and Credential Definition
 
 
@@ -758,6 +765,15 @@ add its digest to verifier trust configuration.
 Normal service restart loads existing state and SHALL NOT regenerate the issuer.
 
 Serde BARE SHALL NOT be used for issuer persistent state. JSON is only the validated inner serialization; it still contains issuer secret key material and must never be written to disk unencrypted. The encrypted outer record carries an explicit storage version so migrations are deliberate.
+
+
+### Service identity key and master-secret lifecycle
+
+Bootstrap and ordinary startup are separate modes. Each issuer bootstrap creates its BBS state, one Ed25519 `assertionMethod` key for definition signatures, and one independent random 32-byte service master secret. Verifier bootstrap creates one Ed25519 `authentication` key for request signatures and a different random 32-byte service master secret.
+
+Ed25519 private keys and issuer backend state are stored as versioned XChaCha20-Poly1305 envelopes under that service's master secret. Each encryption uses a fresh 24-byte nonce and authenticates the storage version, service role, service ID, object type, and key ID as additional data. The master secret is supplied separately through a permission-restricted secret file or environment/secret-manager injection; it is not stored beside the ciphertext as ordinary application data.
+
+Ordinary startup only loads. It authenticates and decrypts every required envelope, validates the service identity and public-key/DID match, validates issuer state against the frozen definition where applicable, and starts HTTP only after all checks pass. Missing, malformed, unauthentic, mismatched, or unreadable secrets make startup fail closed. No normal startup path may call `Issuer::new`, generate an Ed25519 key or master secret, overwrite state, or silently regenerate an identity. Bootstrap also refuses to overwrite an initialized service; rotation, recovery, and migration are explicit administrative operations.
 
 
 ### Why the initial public snapshot is frozen
@@ -1024,9 +1040,11 @@ The decoded 32 bytes are passed directly to Presentation::create and Presentatio
 
 request_digest = SHA256("PPDIDZKP-REQUEST-V1\0" || JCS(VerificationRequestV1))
 
-PresentationSchema.id = "ppdidzkp:req:v1:" || BASE64URL(request_digest)
+PresentationSchema.id = "ppdidzkp:req:v1:" || BASE64URL_NO_PAD(request_digest)
 
 Thus the proof transcript is committed to the complete semantic request in addition to the independent nonce and statement contents.
+
+This exact schema identifier is a protocol invariant. `request_digest` is exactly 32 SHA-256 bytes, and `BASE64URL_NO_PAD` uses the RFC 4648 URL-safe alphabet without `=` padding. A bare digest, different/shortened prefix, padded base64url, or standard Base64 is not equivalent. Holder and verifier call the same `protocol` crate function; changing the prefix or encoding requires a protocol-version decision and revalidation.
 
 
 ### Request validity
@@ -1133,15 +1151,49 @@ range.employment.valid_until_day
 ```
 
 
-### Commitment generators
+### Commitment generator logical names
 
-For each commitment logical name X:
+The range compiler accepts exactly six v1 logical names:
 
-message_generator = create_domain_proof_generator("PPDIDZKP-V1:commit:" || X || ":message")
+```text
+education.isced_level
+employment.annual_income_inr
+education.valid_from_day
+education.valid_until_day
+employment.valid_from_day
+employment.valid_until_day
+```
 
-blinder_generator = create_domain_proof_generator("PPDIDZKP-V1:commit:" || X || ":blinder")
+The logical name `X` never contains the `commit.` or `range.` statement-ID prefix. For each exact `X`:
 
-The exact ASCII strings are protocol constants.
+```text
+message_generator = create_domain_proof_generator(
+    UTF8("PPDIDZKP-V1:commit:" || X || ":message")
+)
+
+blinder_generator = create_domain_proof_generator(
+    UTF8("PPDIDZKP-V1:commit:" || X || ":blinder")
+)
+```
+
+The twelve exact generator-domain strings are:
+
+```text
+PPDIDZKP-V1:commit:education.isced_level:message
+PPDIDZKP-V1:commit:education.isced_level:blinder
+PPDIDZKP-V1:commit:employment.annual_income_inr:message
+PPDIDZKP-V1:commit:employment.annual_income_inr:blinder
+PPDIDZKP-V1:commit:education.valid_from_day:message
+PPDIDZKP-V1:commit:education.valid_from_day:blinder
+PPDIDZKP-V1:commit:education.valid_until_day:message
+PPDIDZKP-V1:commit:education.valid_until_day:blinder
+PPDIDZKP-V1:commit:employment.valid_from_day:message
+PPDIDZKP-V1:commit:employment.valid_from_day:blinder
+PPDIDZKP-V1:commit:employment.valid_until_day:message
+PPDIDZKP-V1:commit:employment.valid_until_day:blinder
+```
+
+Statement IDs are separately derived as `commit.<logical-name>` and `range.<logical-name>`. A domain containing `commit.commit.` or `commit.range.` is invalid. Any change to these strings is a protocol-version change and requires revalidation.
 
 
 ## 41. Compound ZK Relation
@@ -1396,9 +1448,7 @@ decrypted credentials and master key removed from application state on lock.
 
 ## 45. Issuer Services
 
-Each issuer is a separate Rust HTTP service using Axum.
-
-Minimum endpoints:
+Each issuer is a separate Rust HTTP service using Axum. These are the canonical v1 issuer routes; older aliases are not implemented.
 
 
 ```text
@@ -1423,12 +1473,12 @@ The issuer, not the wallet, selects authoritative education/employment claims fr
 
 Issuer secret state SHALL be serialized as versioned JSON plaintext and then protected with authenticated encryption at rest. It must never be persisted as plaintext or as Serde BARE. Production HSM/key-management design is outside project scope.
 
+The BBS state and Ed25519 definition-signing key follow the explicit bootstrap/load lifecycle described above. The service fails closed before binding HTTP when the master secret or authenticated state cannot be loaded.
+
 
 ## 46. Verifier Service
 
-The verifier is a Rust Axum service.
-
-Minimum endpoints:
+The verifier is a Rust Axum service. These are the canonical v1 verifier routes; older aliases and a separate `/v1/results/{request_id}` route are not part of the mandatory v1 API.
 
 
 ```text
@@ -1438,6 +1488,8 @@ POST /v1/verification-requests
 GET  /v1/verification-requests/{request_id}
 POST /v1/presentations
 ```
+
+The verifier's Ed25519 request-signing key follows the explicit bootstrap/load lifecycle described above. The service fails closed before binding HTTP when its master secret or authenticated key state cannot be loaded.
 
 
 ### Request persistence
@@ -1502,7 +1554,7 @@ The verifier SHALL execute checks in this order or an equivalent order that pres
 
 - decode the 32-byte stored nonce
 
-- deserialize the BARE presentation
+- call `crypto_adapter::decode_presentation_bounded()` as the sole untrusted BARE decode path
 
 - verify the composite presentation
 
@@ -1636,7 +1688,11 @@ wallet encrypted payloads: versioned serialized payload encrypted with XChaCha20
 
 All external structures include an explicit version field.
 
-Untrusted presentation decoding is a security boundary. The verifier first validates the envelope version and rejects encoded or decoded lengths above the configured maximum. Dependency deserialization and immediate structural validation run inside a panic-contained `crypto-adapter` boundary. Malformed range-proof bytes that trigger an unwinding dependency panic become a stable deserialization error and must not terminate the verifier process. Panic containment complements, but does not replace, byte limits, structural validation, resource limits, or worker-process isolation where stronger containment is required.
+Untrusted presentation decoding is a security boundary. `crypto_adapter::decode_presentation_bounded()` is the only function allowed to convert externally supplied bytes into `Presentation<BbsScheme>`; HTTP handlers and `verifier-core` never call Serde BARE or a backend decoder directly.
+
+The function checks the protocol/proof-profile version, rejects non-canonical base64url and more than `87_382` encoded characters before allocation-heavy work, then rejects more than `65_536` decoded or binary bytes. Serde BARE deserialization and immediate validation against the exact compiled statement/proof and disclosure shape run inside one unwind-containment boundary. Duplicates and unknown/missing entries are rejected before cryptographic verification.
+
+Size failures map to `PRESENTATION_TOO_LARGE`; strict base64url, Serde, backend decoder, or unwinding-panic failures map to `PRESENTATION_DESERIALIZATION_FAILED`; structural mismatch maps to `PRESENTATION_STRUCTURE_INVALID`. Raw dependency errors and panic payloads never cross the API boundary. Panic containment complements, but does not replace, byte limits, structural validation, resource limits, or worker-process isolation. An aborting panic cannot be caught in-process, so production either uses an unwind-capable boundary or isolates decoding in a worker process.
 
 
 ## 51. Domain Separation
@@ -1655,6 +1711,8 @@ PPDIDZKP-V1:commit:<logical-name>:blinder
 ```
 
 Prefixes are ASCII and are protocol constants.
+
+`<logical-name>` is exactly one of the six names in Section 40 and never includes `commit.` or `range.`.
 
 
 ## 52. Recommended Rust Technology Stack
@@ -1721,17 +1779,20 @@ Exact non-crypto patch versions are frozen by Cargo.lock and frontend lockfile a
 
 ## 53. Rust Workspace Boundaries
 
+`credential-profiles` is a standalone backend-independent crate. It owns credential profile identifiers, versions, claim counts, exact claim indexes, and semantic validation rules; these semantics do not live inside `domain-model` or `crypto-adapter`.
+
 
 ```text
 workspace/
 ├── crates/
 │   ├── domain-model/
+│   ├── credential-profiles/
+│   ├── protocol/
 │   ├── crypto-adapter/
 │   ├── did-resolver/
 │   ├── issuer-definition/
 │   ├── trust-policy/
 │   ├── wallet-core/
-│   ├── protocol/
 │   ├── verifier-core/
 │   └── benchmark-core/
 │
@@ -1755,13 +1816,14 @@ workspace/
 └── benches/
 ```
 
-Dependency rule:
+Dependency rules:
 
-domain-model has no cryptographic-framework dependency.
-
-crypto-adapter depends on credx.
-
-Application crates depend on crypto-adapter, never directly on credx.
+- `domain-model` remains backend-independent.
+- `credential-profiles` may depend on shared domain identifiers/types but never on `credx`.
+- `protocol` owns canonicalization, JCS integer checks, digests, domain separation, schema-ID construction, route/wire constants, and presentation limits.
+- `crypto-adapter` depends on `domain-model`, `credential-profiles`, `protocol`, and the pinned backend.
+- only `crypto-adapter` imports `credx`, `blsful`, or `bulletproofs-bls`.
+- application crates depend on project crates, never directly on backend libraries.
 
 
 ## 54. API Error Model
@@ -3443,11 +3505,16 @@ pp-did-zkp/
 │
 ├── crates/
 │   ├── domain-model/
-│   │   ├── credential_profiles.rs
 │   │   ├── verification_request.rs
 │   │   ├── issuer_definition.rs
 │   │   ├── verification_result.rs
 │   │   └── errors.rs
+│   │
+│   ├── credential-profiles/
+│   │   ├── education.rs
+│   │   ├── employment_income.rs
+│   │   ├── indexes.rs
+│   │   └── validation.rs
 │   │
 │   ├── protocol/
 │   │   ├── canonicalization.rs
@@ -3553,6 +3620,7 @@ flowchart LR
 
     P --> DM
     CA --> DM
+    CA --> CP
     CA --> P
     CP --> DM
     DR --> DM
@@ -3567,6 +3635,7 @@ flowchart LR
     WC --> DR
     WC --> ID
     VC --> DM
+    VC --> CP
     VC --> P
     VC --> CA
     VC --> DR
@@ -3589,6 +3658,7 @@ The dependency graph is intentionally one-directional.
 ```text
 flowchart LR
 DM[domain-model]
+CP[credential-profiles]
 P[protocol]
 CA[crypto-adapter]
 DR[did-resolver]
@@ -3602,7 +3672,9 @@ APPS[apps]
 
 ```text
 P --> DM
+CP --> DM
 CA --> DM
+CA --> CP
 CA --> P
 DR --> DM
 ID --> DM
@@ -3610,11 +3682,13 @@ ID --> P
 ID --> DR
 TP --> DM
 WC --> DM
+WC --> CP
 WC --> P
 WC --> CA
 WC --> DR
 WC --> ID
 VC --> DM
+VC --> CP
 VC --> P
 VC --> CA
 VC --> DR
@@ -3626,9 +3700,13 @@ APPS --> VC
 
 Rules:
 
-- only crypto-adapter imports credx
+- only `crypto-adapter` imports `credx`, `blsful`, or `bulletproofs-bls`
 
-- domain objects never depend on Tauri/Axum
+- `domain-model` remains backend-independent and domain objects never depend on Tauri/Axum
+
+- `credential-profiles` owns profile identifiers, versions, claim counts/indexes, and backend-independent validation; it does not depend on the crypto backend
+
+- `protocol` owns application canonicalization, JCS integer validation, digest/domain constants, schema-ID construction, route/wire constants, and presentation limits
 
 - HTTP request DTOs are converted to domain types at service edges
 
@@ -3652,8 +3730,9 @@ The validated dependency and representation rules are:
 - presentations use Serde BARE
 - issuer public and secret state use the validated Serde JSON representation
 - secret-state JSON is versioned and encrypted at rest
+- issuer/verifier Ed25519 keys and independent 32-byte service master secrets use explicit non-overwriting bootstrap and fail-closed load lifecycles
 - blind issuance uses `Issuer::blind_sign_credential()` without a direct `BlindCredentialRequest::verify()` call
-- presentation decoding is size-bounded and panic-contained at the crypto-adapter boundary
+- `crypto_adapter::decode_presentation_bounded()` is the sole untrusted presentation decode path and is size-bounded, panic-contained, structurally validated, and stably mapped to project errors
 
 Production work begins with Milestone 1. The PoC remains a reproducible reference and regression oracle, not the production module.
 
