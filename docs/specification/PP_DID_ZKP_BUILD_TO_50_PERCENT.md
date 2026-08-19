@@ -1,8 +1,10 @@
-# PP-DID-ZKP - Fastest Safe Path to 50% Implementation
+# PP-DID-ZKP — Fastest Safe Path to 50% Implementation (Post-Iteration-4)
 
 **Project:** Privacy-Preserving Decentralized Identity (DID) Verification Framework Using ZKP  
 **Build objective:** Reach a defensible ~50% implementation as quickly as possible without creating throwaway code or changing the frozen architecture.  
-**Current status:** Architecture/specification are frozen for implementation. Iteration-4 integrated crypto validation has not yet been executed on the project machine.
+**Current status:** Iteration 4 PASSED on 2026-08-19. The validated evidence and dependency snapshot are frozen. The root workspace plus `domain-model`, `credential-profiles`, and `crypto-adapter` crate shells exist and pass `cargo test --workspace --locked`; their generated example functions are placeholders. Production Milestone 1 is now in progress.
+
+**Normative sources:** `PP_DID_ZKP_Technical_Specification_v1.1.md`, `docs/validation/iteration4/FINDINGS.md`, and `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md`. If this sequencing guide conflicts with those sources, the normative sources win.
 
 ---
 
@@ -12,8 +14,8 @@ Do **not** measure 50% by number of screens or files. For this project, 50% shou
 
 The project is at a real 50% milestone when all of the following are true:
 
-- [ ] Iteration-4 PoC compiles and its required valid/invalid crypto cases behave correctly.
-- [ ] The Rust workspace and module boundaries exist and compile.
+- [x] Iteration-4 PoC compiles and its required valid/invalid crypto cases behave correctly.
+- [x] The initial Rust workspace and three Production Milestone 1 crate boundaries exist and compile; project behavior remains to be implemented.
 - [ ] `EducationCredentialV1` and `EmploymentIncomeCredentialV1` are implemented as frozen profiles.
 - [ ] A university issuer can bootstrap once, persist its issuer state, publish/export its credential definition, and blind-issue an education credential.
 - [ ] An employer issuer can do the same for the employment/income credential.
@@ -38,8 +40,8 @@ At this point the project has its **research core**. UI polish, complete DID hos
 
 ```mermaid
 flowchart LR
-    POC[Iteration-4 PoC]:::proof
-    WS[Workspace + domain types]:::base
+    POC[Iteration-4 PASSED + evidence frozen]:::done
+    WS[Current: Production Milestone 1 foundations]:::base
     ISS[Two issuer cores]:::control
     WAL[Wallet core + encrypted vault]:::wallet
     REQ[Signed verifier request]:::control
@@ -57,88 +59,81 @@ flowchart LR
     classDef proof fill:#f1edfb,stroke:#8d79b8,color:#3e2c68,stroke-width:1px;
     classDef test fill:#fff4df,stroke:#c89c50,color:#62450f,stroke-width:1px;
     classDef base fill:#f5f5f5,stroke:#999999,color:#333333,stroke-width:1px;
+    classDef done fill:#e8f7ec,stroke:#4f9a63,color:#1f5f31,stroke-width:2px;
 ```
 
 The important point is that **the UI is not on the critical path to the research core**.
 
 ---
 
-# 3. Phase 0 - Run Iteration 4 before production coding
+# 3. Phase 0 - Iteration-4 validation record — COMPLETE
 
-**Target duration:** a few hours, not days.
+Iteration 4 is not pending work. The archived PoC ended with:
 
-Use the already prepared Iteration-4 PoC. Do not rewrite it into the production workspace first.
+```text
+ALL ITERATION-4 POC CHECKS PASSED
+```
 
-## 3.1 Tasks
+## 3.1 Frozen evidence
 
-- [ ] Create a clean local directory for the PoC.
-- [ ] Install/confirm Rust toolchain.
-- [ ] Run `cargo check`.
-- [ ] Run the PoC tests.
-- [ ] Fix only actual API/build incompatibilities.
-- [ ] Do not redesign the proof relation because of a trivial import/type error.
-- [ ] Confirm `IssuerPublic<BbsScheme> -> JSON -> IssuerPublic<BbsScheme>` round-trip.
-- [ ] Confirm two independently issued credentials with the same hidden secret can participate in one equality proof.
-- [ ] Confirm the ISCED and income ranges.
-- [ ] Confirm all four validity comparisons.
-- [ ] Confirm wrong nonce/request schema breaks verification.
-- [ ] Record presentation size, proof-generation time, verification time, and dependency versions.
+- `credx` 0.2.1 at revision `691297a7f9ffcc1f51a5d30741086402d64544c9`;
+- `bulletproofs-bls` 4.0.0;
+- Rust/Cargo 1.95.0 on x86_64 Arch Linux;
+- validated `Cargo.lock` SHA-256: `22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9`;
+- validated PoC `src/main.rs` SHA-256: `c021cba7273cb41abe2689a869e12a32d6f31862d6d8a2d4d7179ff2509122a0`;
+- exact output, findings, hashes, and validated lockfile under `docs/validation/iteration4/`;
+- exact reference experiment under `experiments/iteration4-poc/`.
 
-## 3.2 Freeze immediately after success
+Do not edit the archived experiment while extracting production behavior. Use `--locked` when reproducing it. Any crypto dependency change is a new validation event.
 
-Once the PoC succeeds:
+## 3.2 Validated results and constraints
 
-- [ ] Pin the exact `credx` Git revision.
-- [ ] Commit `Cargo.lock`.
-- [ ] Record Rust version.
-- [ ] Record target architecture (`x86_64`, 64-bit).
-- [ ] Record the successful serialization format.
-- [ ] Save the PoC output in `docs/validation/iteration4/`.
-- [ ] Add an ADR: `ADR-001-crypto-backend-freeze.md`.
+Thirty release-mode measurements after three warmups produced:
+
+| Metric | Median | p95 | Minimum | Maximum |
+|---|---:|---:|---:|---:|
+| Compound proof generation | 1019.844 ms | 1044.759 ms | 1001.798 ms | 1047.017 ms |
+| Compound proof verification | 99.599 ms | 102.130 ms | 98.005 ms | 102.178 ms |
+| Serde BARE presentation | 7,982 bytes | 7,982 bytes | 7,982 bytes | 7,982 bytes |
+
+Production constraints discovered by validation:
+
+1. use `Issuer::blind_sign_credential()`; never call `BlindCredentialRequest::verify()` directly;
+2. use Serde BARE for presentation transport;
+3. use versioned Serde JSON plaintext for issuer secret-state serialization, then protect it with authenticated encryption at rest; never persist issuer state as plaintext or Serde BARE;
+4. enforce version and byte limits before presentation deserialization and contain dependency panics inside `crypto-adapter`;
+5. malformed, truncated, random range-proof, and oversized inputs must reject without killing the verifier process.
 
 ### Gate
 
-Do not start the main `crypto-adapter` until this gate passes.
+**PASSED.** Production Milestone 1 may proceed. The selected backend fallback contingency is closed unless a new explicit architecture decision reopens it with evidence.
 
 ---
 
 # 4. Phase 1 - Create the production workspace
 
-**Target duration:** half a day.
+**Status:** IN PROGRESS. The workspace and three initial crate shells already exist and compile.
 
-Create only the modules needed by the frozen architecture.
+Implement only the foundations required by the next production slice. Do not scaffold every future service before shared contracts are stable.
 
 ```text
 pp-did-zkp/
 ├── Cargo.toml
 ├── Cargo.lock
+├── rust-toolchain.toml
 ├── crates/
 │   ├── domain-model/
-│   ├── protocol/
 │   ├── credential-profiles/
-│   ├── crypto-adapter/
-│   ├── did-resolver/
-│   ├── issuer-definition/
-│   ├── trust-policy/
-│   ├── wallet-core/
-│   └── verifier-core/
-├── apps/
-│   ├── university-issuer/
-│   ├── employer-issuer/
-│   ├── verifier-service/
-│   └── holder-wallet/
-├── fixtures/
-├── tests/
-│   ├── integration/
-│   └── adversarial/
-└── docs/
-    ├── adr/
-    └── validation/
+│   └── crypto-adapter/
+├── experiments/iteration4-poc/       # frozen evidence
+└── docs/validation/iteration4/       # frozen findings/output/hashes
 ```
+
+Add `protocol`, DID, trust, wallet, verifier, app, fixture, and broader integration-test crates/directories when their first real behavior is implemented. The full target topology remains in the architecture plan.
 
 ## 4.1 First types to implement
 
-Implement types before HTTP routes or UI:
+Remove generated `add()` examples only through real RED/GREEN slices. Implement types before HTTP routes or UI. The first shared contracts should include only what the next slice needs, selected from:
 
 ```text
 CredentialProfileId
@@ -151,6 +146,8 @@ PresentationEnvelopeV1
 VerificationResultV1
 RequestStatus = ISSUED | CONSUMED | EXPIRED
 ```
+
+`domain-model` owns backend-independent application data. `credential-profiles` owns the exact frozen claim order, indexes, profile identifiers, and semantic validators. `crypto-adapter` owns all backend types, validated serialization, blind issuance, proof construction/verification, and hostile-input containment.
 
 ## 4.2 Dependency rule
 
@@ -175,6 +172,8 @@ cargo test --workspace
 ```
 
 must pass even if most modules still contain minimal implementations.
+
+The gate is not satisfied merely by generated placeholder tests. Before moving to Phase 2, each crate must have at least one project-specific RED/GREEN behavior and no generated `add()` example.
 
 ---
 
@@ -224,13 +223,15 @@ sequenceDiagram
     A->>I: bootstrap once
     I->>I: create schema
     I->>I: create Issuer<BbsScheme>
-    I->>FS: persist encrypted/private issuer state
+    I->>FS: persist versioned JSON state under authenticated encryption
     I->>DEF: create IssuerCredentialDefinitionV1
     I->>FS: store definition digest + version
     Note over I,FS: Restart = load existing state, never regenerate.
 ```
 
 Implement a bootstrap CLI first. HTTP can come next.
+
+The inner issuer-state representation is the validated Serde JSON form of `Issuer<BbsScheme>`. The outer storage record is explicitly versioned and authenticated-encrypted. JSON is not permission to store secrets in plaintext, and Serde BARE must not be used for issuer persistence.
 
 Example commands:
 
@@ -245,6 +246,8 @@ cargo run -p employer-issuer -- bootstrap --state ./dev-state/employer
 - [ ] Restarting does not change issuer signing/public material.
 - [ ] Credential-definition digest remains identical.
 - [ ] Separate university and employer definitions are distinct.
+- [ ] Decrypting and loading the versioned JSON issuer state retains the ability to issue under the frozen public definition.
+- [ ] The persistent files contain no plaintext issuer secret material.
 
 ---
 
@@ -283,7 +286,7 @@ sequenceDiagram
     W->>I: authenticated issuance session + blind request
     I->>I: load authoritative synthetic claims
     I->>I: add revocation_id
-    I->>I: blind_sign_credential
+    I->>I: Issuer::blind_sign_credential
     I-->>W: BlindCredentialBundle
     W->>W: unblind credential
     W->>W: validate issuer/profile
@@ -291,6 +294,8 @@ sequenceDiagram
 ```
 
 Create one shared issuance abstraction so university/employer flows differ only by profile and issuer-side claims.
+
+Do not call `BlindCredentialRequest::verify()` directly. The validated `Issuer::blind_sign_credential()` path performs the required blind-context verification after the application has validated the issuance session and selected authoritative claims.
 
 ### Gate
 
@@ -364,19 +369,19 @@ Implement exactly the frozen semantics:
   "expires_at": 0,
   "verification_day": 0,
   "nonce": "<32 random bytes, base64url>",
-  "proof_profile": "anoncreds-v2-bbs-v1",
+  "proof_profile": "credx-bbs-v1",
   "policy": {
     "policy_id": "employment-eligibility-v1",
     "policy_version": 1,
     "education": {
       "credential_profile": "EducationCredentialV1",
-      "accepted_issuer_definition_digests": ["..."],
+      "accepted_definition_digests": ["..."],
       "minimum_isced_level": 6,
       "maximum_isced_level": 8
     },
     "employment": {
       "credential_profile": "EmploymentIncomeCredentialV1",
-      "accepted_issuer_definition_digests": ["..."],
+      "accepted_definition_digests": ["..."],
       "minimum_annual_income_inr": 800000
     },
     "require_same_holder_binding": true,
@@ -409,9 +414,9 @@ Changing any policy field must change `request_digest` and make the old signatur
 
 # 9. Phase 6 - Deterministic policy compiler and compound proof
 
-**Target duration:** 1 day after Iteration-4 succeeds.
+**Target duration:** approximately 1 day after the Phase 1 profile/domain foundations are green.
 
-Move the working PoC logic into `crypto-adapter` without changing semantics.
+Extract the archived working PoC logic into `crypto-adapter` without changing semantics or editing the evidence copy.
 
 ## 9.1 Fixed statement IDs
 
@@ -474,15 +479,20 @@ pub trait PrivacyCredentialEngine {
     fn create_blind_request(...);
     fn finalize_blind_credential(...);
     fn create_presentation(...);
+    fn decode_presentation_bounded(...);
     fn verify_presentation(...);
 }
 ```
 
 Application crates should not construct raw credx statements.
 
+The exact Rust API may use free functions or smaller traits, but the security boundary is fixed: check protocol version and encoded/decoded size before backend deserialization, then contain unwinding dependency panics inside `crypto-adapter`. With `panic=abort`, use worker-process isolation because in-process `catch_unwind` cannot recover an abort.
+
 ### Gate
 
-A valid two-credential proof can be generated using only `crypto-adapter` public APIs.
+- [ ] A valid two-credential proof can be generated using only `crypto-adapter` public APIs.
+- [ ] Bit-flipped, truncated, random range-proof, and oversized presentations are rejected without uncaught panic or verifier-process termination.
+- [ ] A valid presentation still verifies in the same process after every hostile decoding attempt.
 
 ---
 
@@ -496,7 +506,8 @@ A valid two-credential proof can be generated using only `crypto-adapter` public
 flowchart TB
     IN[Receive request_id + presentation]:::actor
     LOAD[Load server-stored request]:::control
-    PRE[Cheap checks: state, version, expiry, size]:::control
+    PRE[Cheap checks: state, version, expiry, envelope + size]:::control
+    DECODE[Bounded panic-contained decode]:::proof
     DID[Resolve issuer DIDs]:::identity
     DEF[Authenticate issuer definitions]:::identity
     TRUST[Apply contextual trust registry]:::trust
@@ -504,7 +515,7 @@ flowchart TB
     CAS[Atomic ISSUED -> CONSUMED]:::data
     OUT[Structured VerificationResultV1]:::control
 
-    IN --> LOAD --> PRE --> DID --> DEF --> TRUST --> ZK --> CAS --> OUT
+    IN --> LOAD --> PRE --> DECODE --> DID --> DEF --> TRUST --> ZK --> CAS --> OUT
 
     classDef actor fill:#eaf3ff,stroke:#6f9ed6,color:#17365d,stroke-width:1px;
     classDef control fill:#eef8ee,stroke:#6f9f73,color:#244f2c,stroke-width:1px;
@@ -550,7 +561,9 @@ Accept only when exactly one row changes.
 
 ### Gate
 
-The first valid presentation is accepted; the second submission of the same request is rejected even if the cryptographic proof itself is still mathematically valid.
+- [ ] The first valid presentation is accepted; the second submission of the same request is rejected even if the cryptographic proof itself is still mathematically valid.
+- [ ] Malformed/truncated input cannot consume the request and cannot terminate the verifier process.
+- [ ] Concurrent valid submissions produce exactly one `ISSUED -> CONSUMED` transition.
 
 ---
 
@@ -591,6 +604,11 @@ Then create compact negative variants:
 - `changed_threshold_rejected`
 - `untrusted_definition_rejected`
 - `replay_rejected`
+- `truncated_presentation_process_safe`
+- `malformed_range_proof_process_safe`
+- `oversized_presentation_rejected_before_deserialize`
+
+Each hostile-input test must verify both the rejection result and service health by successfully verifying a subsequent valid presentation in the same verifier process.
 
 When these pass, stop and tag the repo:
 
@@ -634,12 +652,13 @@ If the project members work in parallel, use boundaries that minimize merge conf
 
 Own:
 
-- Iteration-4 run/fixes;
+- archived Iteration-4 regression/reference checks without editing the evidence copy;
 - `crypto-adapter`;
 - deterministic presentation schema;
 - range/equality/signature proof integration;
 - cryptographic negative tests;
-- proof serialization;
+- Serde BARE presentation serialization and bounded panic-safe decoding;
+- validated blind-signing path and JSON issuer-state adapter serialization;
 - baseline crypto timings.
 
 ## Track B - Issuer, DID, and trust
@@ -677,12 +696,12 @@ This is an implementation order, not a promise. If one phase exposes a real cryp
 
 | Day | Main target | End-of-day proof |
 |---|---|---|
-| Day 1 | Iteration-4 + workspace + domain types | PoC passes; workspace compiles; dependency frozen |
-| Day 2 | Credential profiles + two issuer bootstraps | persisted definitions and issuer state survive restarts |
-| Day 3 | Blind issuance + encrypted wallet core | wallet stores university + employer credentials using one hidden secret |
+| Day 1 from now | Production Milestone 1 domain/profile/adapter foundations | generated placeholders removed through RED/GREEN slices; workspace gates pass |
+| Day 2 | Two issuer bootstraps | encrypted versioned JSON states and frozen definitions survive restarts |
+| Day 3 | Validated blind issuance + encrypted wallet core | wallet stores university + employer credentials using one hidden secret |
 | Day 4 | Signed request + deterministic compiler | request authentication/digest tests pass; schema reconstructs identically |
-| Day 5 | Compound presentation + verifier core | valid end-to-end proof accepted |
-| Day 6 | Trust/replay + negative integration tests | replay, mixed secret, low income, ISCED 5, untrusted issuer rejected |
+| Day 5 | Compound presentation + bounded decoder + verifier core | valid proof accepted; hostile payloads reject process-safely |
+| Day 6 | Trust/replay + negative integration tests | replay, mixed secret, low income, ISCED 5, untrusted issuer, malformed input rejected |
 | Day 7 | Minimal Tauri/API demo | basic usable flow around the working core |
 
 If you have less time, **Days 1-6 matter more than Day 7**.
@@ -736,6 +755,15 @@ The first UI can look plain. The important property is that it calls the already
 
 Use small commits around architecture boundaries.
 
+Use RED/GREEN development for every new behavior:
+
+1. state the realistic bug the test catches and confirm an existing test does not already cover it;
+2. add a meaningful test that fails because the required behavior is absent;
+3. implement the smallest clear behavior that makes it green;
+4. refactor only while the focused test and relevant workspace gates remain green.
+
+Do not add artificial failures, mechanical coverage tests, unstable call-sequence assertions, or duplicate scenarios at another layer.
+
 Suggested commits:
 
 ```text
@@ -764,11 +792,17 @@ When you give this project to Codex/another coding agent, include these instruct
 
 ```text
 You are implementing a frozen final-year project architecture.
-Do not redesign the protocol unless a test proves a frozen assumption impossible.
-Read the handbook, technical specification, architecture plan, and Iteration-4 validation output first.
+Iteration 4 has passed. Do not treat it as pending or edit its archived evidence.
+Do not redesign the protocol unless new evidence explicitly reopens an architecture decision.
+Read AI_START_HERE, Technical Specification v1.1, Iteration-4 FINDINGS/output, Architecture Plan v1.1, and this build plan first.
 Implement one milestone at a time.
+Use meaningful RED/GREEN slices. Before adding a test, state the realistic bug it catches that is not already covered.
 Do not add unrelated libraries/features.
 Do not import credx outside crypto-adapter.
+Use Issuer::blind_sign_credential(); never call BlindCredentialRequest::verify() directly.
+Use Serde BARE for presentation transport.
+Use versioned Serde JSON plaintext under authenticated encryption for issuer secret-state persistence; never use Serde BARE or plaintext at rest.
+Bound presentation sizes before deserialization and contain dependency panics in crypto-adapter. Hostile inputs must reject without terminating the verifier process.
 Do not expose raw credentials or holder_link_secret over HTTP.
 Do not trust holder-supplied verification policy; verifier loads its stored request by request_id.
 Do not generate random production statement IDs.
@@ -785,27 +819,30 @@ If the code conflicts with the written frozen architecture, stop and report the 
 Give the agent files in this order:
 
 1. `PP_DID_ZKP_AI_START_HERE.md`
-2. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`
-3. `PP_DID_ZKP_Technical_Specification_v1.0.md`
-4. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.0.md`
-5. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Pre_Iteration4.md`
-6. Iteration-4 PoC source and then its **actual output after you run it**.
+2. `PP_DID_ZKP_Technical_Specification_v1.1.md`
+3. `docs/validation/iteration4/FINDINGS.md`
+4. `docs/validation/iteration4/iteration4-output.txt`
+5. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md`
+6. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`
+7. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` when rationale or literature context is needed.
+8. `experiments/iteration4-poc/` only as frozen evidence/reference.
 
-The handbook teaches context. The technical specification defines the contract. The architecture plan defines boundaries. The build plan defines order. The Iteration-4 output confirms the crypto assumptions.
+The technical specification defines the contract. The archived Iteration-4 files establish validated backend facts. The architecture plan defines boundaries. This build plan defines order. The handbook teaches context and rationale.
 
 ---
 
 # 20. The next command-level step
 
-Before creating the production repository, do this first:
+The repository and three initial crates already exist. Establish the clean Production Milestone 1 baseline:
 
 ```bash
-unzip ppdidzkp_iteration4_poc.zip
-cd ppdidzkp_iteration4_poc
-cargo check
-cargo test -- --nocapture
+cd ~/Projects/pp-did-zkp
+
+cargo test --workspace --locked
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-If it compiles and the expected cases pass, save the output and freeze the crypto dependency. Then begin Phase 1.
+Then implement the first focused RED/GREEN slice in `credential-profiles`: freeze the two profile identifiers, claim counts, and exact claim-index constants from Sections 5.1–5.2. The realistic bugs are claim reordering, wrong cross-credential link-secret index, or a validity/range statement targeting the wrong signed claim.
 
-If it fails, capture the **complete compiler/test output**. Fix the smallest implementation incompatibility first. Do not jump to a new ZK framework until the failure has been diagnosed.
+After that slice is green, proceed to backend-independent domain versions/errors and the `crypto-adapter` bounded-decoding error boundary. Do not start HTTP, Tauri, DID networking, issuer databases, or the full proof port before these foundations are explicit and tested.

@@ -1,19 +1,30 @@
-# PP-DID-ZKP - AI START HERE
+# PP-DID-ZKP — AI START HERE (Post-Iteration-4)
 
 This is the entrypoint for any coding AI working on the project **Privacy-Preserving Decentralized Identity (DID) Verification Framework Using ZKP**.
 
+**Status:** Iteration 4 PASSED on 2026-08-19. Production Milestone 1 is active. The root Cargo workspace and the `domain-model`, `credential-profiles`, and `crypto-adapter` crate shells exist and compile, but their current generated `add()` examples are placeholders rather than project functionality.
+
 ## Your role
 
-Implement the already researched and frozen architecture. Do not independently redesign the cryptographic protocol or broaden the product scope.
+Implement the researched, validated, and frozen architecture one RED/GREEN slice at a time. Do not independently redesign the cryptographic protocol, rerun Iteration 4 as if it were pending, or broaden the product scope.
+
+When documents disagree, use this authority order:
+
+1. `PP_DID_ZKP_Technical_Specification_v1.1.md` — normative protocol and security contract.
+2. `docs/validation/iteration4/FINDINGS.md` plus the archived evidence — validated backend/API/serialization/runtime facts.
+3. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md` — module boundaries and implementation flow.
+4. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md` — current sequencing and milestone gates.
+5. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` — rationale, literature, comparisons, and panel explanations.
 
 ## Read in this order
 
-1. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md` - immediate critical path and milestone gates.
-2. `PP_DID_ZKP_Technical_Specification_v1.0.md` - normative technical contract.
-3. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.0.md` - module boundaries, flows, and deployment.
-4. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Pre_Iteration4.md` - full reasoning, literature, comparisons, security model, and panel-safe explanations.
-5. `ppdidzkp_iteration4_poc/` - exact pre-production crypto feasibility code.
-6. `docs/validation/iteration4/*` - after the user runs the PoC, treat this output as the source of truth for build/API/performance validation.
+1. This file.
+2. `PP_DID_ZKP_Technical_Specification_v1.1.md`.
+3. `docs/validation/iteration4/FINDINGS.md` and `iteration4-output.txt`.
+4. `PP_DID_ZKP_Architecture_Implementation_Plan_v1.1.md`.
+5. `PP_DID_ZKP_BUILD_TO_50_PERCENT.md`.
+6. `PP_DID_ZKP_Complete_Project_Understanding_Handbook_Post_Iteration4.md` when rationale or research context is needed.
+7. `experiments/iteration4-poc/` only as frozen implementation evidence and a regression reference; do not edit it while building production crates.
 
 ## Architecture in one paragraph
 
@@ -33,12 +44,25 @@ The system has two independent issuers (university and employer), a local holder
 - `IssuerCredentialDefinitionV1` is static/bootstrap-authenticated material; dynamic revocation state is separate.
 - Core revocation result is `NOT_CHECKED` until a real non-revocation proof is implemented.
 - Equality of hidden link secrets is described as **same hidden holder binding under the trusted-issuance assumption**, not legal/biometric same-person proof.
+- Blind issuance uses `Issuer::blind_sign_credential()`. Never call `BlindCredentialRequest::verify()` directly.
+- Presentation transport uses the validated Serde BARE representation.
+- Issuer public state uses Serde JSON. Issuer secret state uses an explicit versioned Serde JSON plaintext representation protected by authenticated encryption at rest; never persist it as plaintext or Serde BARE.
+- Enforce envelope/version and byte limits before presentation deserialization. Contain dependency panics inside `crypto-adapter`; malformed, truncated, random range-proof, and oversized inputs must be rejected without terminating the verifier process.
+- Preserve `credx` 0.2.1 at revision `691297a7f9ffcc1f51a5d30741086402d64544c9` and the archived validated `Cargo.lock`. Dependency changes require a new recorded validation run.
 - Use synthetic data only.
 - Do not claim full W3C BBS or OpenID4VP conformance.
 
-## First milestone
+## Current milestone
 
-Do not start the main application until the Iteration-4 PoC has been run on the user's project machine. After it passes, pin the exact crypto revision and commit `Cargo.lock`.
+Iteration 4 and workspace scaffolding are complete. Start Production Milestone 1 with the smallest shared foundations:
+
+1. replace generated placeholder functions through meaningful RED/GREEN slices;
+2. define domain-level version/profile identifiers and error types without importing `credx`;
+3. encode the exact frozen claim indexes in `credential-profiles` as named constants with compile-time/runtime validation;
+4. establish the `crypto-adapter` error and bounded-decoding boundary before exposing raw backend types;
+5. port validated PoC behavior incrementally without changing the proof relation.
+
+Before adding a test, answer: **What realistic bug does this test catch that is not already caught by an existing test?** The RED test must fail because behavior is missing, not because of an artificial assertion.
 
 ## 50% milestone
 
@@ -49,8 +73,11 @@ The project is approximately 50% implemented when the complete two-issuer flow w
 Stop and report rather than silently changing architecture when:
 
 - the pinned `credx` API cannot express a frozen relation;
-- serialization does not round-trip safely;
+- JSON issuer-state or Serde BARE presentation serialization does not reproduce the validated behavior;
+- hostile presentation input escapes the bounded panic-safe adapter boundary or terminates the process;
 - deterministic wallet/verifier schema reconstruction differs;
 - a frozen dependency cannot compile after a clean lockfile-resolved build;
 - a security property requires changing a public/private input;
+- implementation would call `BlindCredentialRequest::verify()` directly or persist issuer state as Serde BARE;
+- an agent proposes changing the validated revision, lockfile, claim ordering, statement IDs, or generator domains without an explicit revalidation decision;
 - a proposed feature would expose a stable identifier or raw hidden claim not allowed by the specification.

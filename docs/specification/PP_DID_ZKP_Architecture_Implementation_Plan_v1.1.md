@@ -4,7 +4,7 @@
 **Freeze date:** 2026-08-10  
 **Post-validation update:** 2026-08-19  
 **Status:** Iteration 4 PASSED; Production Milestone 1 is now active.  
-**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.1_Post_Iteration4.md`
+**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.1.md`
 
 > The archived Iteration-4 evidence and the v1.1 technical specification supersede pre-validation instructions. Protocol claim indexes, statement IDs, DID/trust semantics, the exact compound relation, and the core `NOT_CHECKED` revocation boundary are unchanged.
 
