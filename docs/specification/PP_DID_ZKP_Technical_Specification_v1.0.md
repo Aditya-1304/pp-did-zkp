@@ -1,10 +1,13 @@
 # Privacy-Preserving Decentralized Identity (DID) Verification Framework Using ZKP
-## Frozen Technical Specification v1.0
+## Frozen Technical Specification v1.1 — Post-Iteration-4
 
 **Architecture freeze date:** 2026-08-10  
-**Status:** Architecture frozen; exact integrated crypto runtime validation is performed by Iteration-4 PoC before implementation proceeds beyond the crypto-adapter.  
+**Post-validation update:** 2026-08-19  
+**Status:** Iteration 4 PASSED; the validated relation, dependency revision, serialization choices, and adapter safety requirements in this document are frozen for Production Milestone 1.  
 **Primary implementation language:** Rust  
 **Primary privacy-credential engine:** AnonCreds v2 `credx`, BBS backend, pinned revision `691297a7f9ffcc1f51a5d30741086402d64544c9`
+
+> **Normative post-validation rule:** If older project material conflicts with this v1.1 document or with `docs/validation/iteration4/FINDINGS.md`, this v1.1 document and the archived Iteration-4 evidence take precedence. The exact claim indexes, statement identifiers, proof relation, DID/trust separation, and core revocation boundary remain unchanged.
 
 ---
 
@@ -217,7 +220,11 @@ The primary backend is:
 - signature scheme: BBS backend;
 - pinned Git revision: `691297a7f9ffcc1f51a5d30741086402d64544c9`;
 - Rust toolchain for reproducible PoC/benchmarking: 1.95.0;
-- lockfile: mandatory after Iteration-4 validation.
+- range-proof backend: `bulletproofs-bls` 4.0.0;
+- validated `Cargo.lock` SHA-256: `22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9`;
+- validated PoC source (`src/main.rs`) SHA-256: `c021cba7273cb41abe2689a869e12a32d6f31862d6d8a2d4d7179ff2509122a0`.
+
+The exact PoC manifest, source, `Cargo.lock`, output log, and reproducibility hashes SHALL remain archived. Production and CI builds SHALL use the pinned Git revision and committed lockfile with `--locked`. A dependency update is a new validation event, not a routine refactor.
 
 All direct `credx` access is isolated in `crypto-adapter`.
 
@@ -359,13 +366,19 @@ Bootstrap flow:
 
 1. build the fixed credential schema;
 2. call `Issuer<BbsScheme>::new` once;
-3. persist issuer secret state;
+3. serialize issuer secret state as the validated, explicit, versioned JSON plaintext representation, then protect that plaintext with encryption at rest before persistence;
 4. preserve the **initial `IssuerPublic<BbsScheme>` snapshot** returned at bootstrap;
 5. create and sign `IssuerCredentialDefinitionV1`;
 6. publish the definition;
 7. add its digest to verifier trust configuration.
 
 Normal service restart loads existing state and SHALL NOT regenerate the issuer.
+
+The validated plaintext serialization boundary is:
+
+`Issuer<BbsScheme> -> Serde JSON -> Issuer<BbsScheme>`
+
+`serde_bare` SHALL NOT be used for issuer persistent state. JSON is the inner representation, not permission to store secret state in cleartext: the serialized bytes remain secret key material and SHALL be encrypted and integrity-protected at rest. The outer encrypted record SHALL carry a storage-format version so future migrations can be explicit and testable.
 
 ## 11.2 Why the initial public snapshot is frozen
 
@@ -523,7 +536,7 @@ The demo SHALL make clear that this authentication substitutes for real institut
 4. issuer creates a short-lived issuance session linked to an internal subject record;
 5. wallet creates a blind credential request containing only `holder_link_secret` as a blind claim;
 6. wallet sends issuance-session identifier and blind request;
-7. issuer verifies the blind request;
+7. issuer passes the request to `Issuer::blind_sign_credential()`, which is the supported and validated path that performs the required blind-context verification as part of blind signing;
 8. issuer loads authoritative claims for the session;
 9. issuer generates a random hidden revocation identifier;
 10. issuer blind-signs the credential;
@@ -532,6 +545,8 @@ The demo SHALL make clear that this authentication substitutes for real institut
 13. wallet stores only the credential plus the trusted issuer-definition digest and local metadata in the encrypted vault.
 
 The current `CredentialBundle.issuer` snapshot is not used as the verifier's trusted definition identity.
+
+The application SHALL NOT call `BlindCredentialRequest::verify()` directly. That method is not the validated integration path for this revision. Any API or diagram wording such as “verify the blind request” means validation performed within `Issuer::blind_sign_credential()`, after the issuance session and issuer-controlled claims have been checked.
 
 ---
 
@@ -885,7 +900,7 @@ POST /v1/credentials/blind-issue
 
 The issuer, not the wallet, selects authoritative education/employment claims from its synthetic dataset.
 
-Issuer secret state SHALL be persisted and protected from casual disclosure. Production HSM/key-management design is outside project scope.
+Issuer secret state SHALL use the validated versioned Serde JSON plaintext representation and SHALL be persisted only after authenticated encryption and integrity protection. It must never be stored as plaintext or as Serde BARE. Production HSM/key-management design is outside project scope.
 
 ---
 
@@ -1062,11 +1077,17 @@ If core functionality is complete, implement one privacy-preserving non-revocati
 | DID document | JSON / JSON-LD as method requires |
 | Objects hashed/signed at application layer | RFC 8785 JCS UTF-8 |
 | ZK presentation | `serde_bare` bytes, transported as base64url or binary body |
-| `IssuerPublic<BbsScheme>` inside definition | Serde JSON after Iteration-4 round-trip validation |
-| issuer secret state | versioned BARE payload inside protected/encrypted storage |
+| `IssuerPublic<BbsScheme>` inside definition | validated Serde JSON representation |
+| issuer secret state | validated versioned Serde JSON plaintext representation, encrypted and integrity-protected at rest; never Serde BARE |
 | wallet encrypted payloads | versioned serialized payload encrypted with XChaCha20-Poly1305 |
 
 All external structures include an explicit version field.
+
+## 28.1 Bounded panic-safe presentation decoding
+
+Presentation bytes are attacker-controlled input. Before calling dependency deserialization, the verifier SHALL enforce a protocol version, an encoded-length limit, and transport-decoding limits. Deserialization and the immediate structural validation step SHALL execute inside the `crypto-adapter` panic boundary. An unwinding dependency panic is converted into a stable `PRESENTATION_DESERIALIZATION_FAILED` result; it must not unwind through the service task or terminate the verifier process.
+
+This boundary is required because Iteration 4 demonstrated that malformed range-proof bytes can panic during dependency deserialization. `catch_unwind` is a containment measure for unwinding panics, not a substitute for size limits, time/resource limits, structural validation, or process isolation where stronger containment is required. Production builds SHALL use an unwind-capable strategy for this boundary or isolate decoding in a worker process; `panic=abort` cannot provide in-process recovery.
 
 ---
 
@@ -1193,6 +1214,7 @@ ISSUER_NOT_TRUSTED
 UNSUPPORTED_CREDENTIAL_PROFILE
 UNSUPPORTED_PROOF_PROFILE
 PRESENTATION_DESERIALIZATION_FAILED
+PRESENTATION_TOO_LARGE
 PRESENTATION_CRYPTO_INVALID
 POLICY_NOT_SATISFIED
 CREDENTIAL_TIME_INVALID
@@ -1256,14 +1278,16 @@ Mandatory automated tests include:
 20. verifier request signed with unauthorized DID key fails;
 21. replay after successful consume fails;
 22. two concurrent successful submissions result in exactly one acceptance;
-23. bit-flipped presentation fails;
-24. truncated presentation fails;
-25. unsupported profile version fails;
-26. wallet wrong password fails without decrypting records;
-27. modified vault ciphertext fails AEAD authentication;
-28. issuer secret-state save/load retains ability to issue under frozen definition;
-29. `IssuerPublic` JSON round-trip preserves proof verification;
-30. two fresh presentation sessions yield different serialized proof bytes.
+23. bit-flipped presentation is rejected without an uncaught panic or process termination;
+24. truncated presentation is rejected without an uncaught panic or process termination;
+25. malformed/random range-proof bytes are rejected without an uncaught panic or process termination;
+26. oversized presentation is rejected before dependency deserialization;
+27. unsupported profile version fails;
+28. wallet wrong password fails without decrypting records;
+29. modified vault ciphertext fails AEAD authentication;
+30. encrypted, versioned JSON issuer secret-state save/load retains ability to issue under the frozen definition;
+31. `IssuerPublic` JSON round-trip preserves proof verification;
+32. two fresh presentation sessions yield different serialized proof bytes.
 
 ---
 
@@ -1394,30 +1418,45 @@ Run request-mutation tests for every security-relevant public field. Starting fr
 
 All mutations must result in rejection.
 
-Additionally test malformed/truncated proof payloads and concurrent replay.
+Additionally test malformed, truncated, random range-proof, and oversized proof payloads plus concurrent replay.
+
+Malformed, truncated, random, and oversized presentation cases are **process-safety tests**, not merely error-value tests. Each must prove that the verifier remains alive and can successfully verify a subsequent valid presentation after rejecting the hostile input.
 
 ---
 
-# 39. Iteration-4 Feasibility Gate
+# 39. Iteration-4 Validation Result — PASSED
 
-The provided `ppdidzkp_iteration4_poc` program is the final pre-implementation crypto gate.
-
-It must end with:
+Iteration 4 is complete. The archived `ppdidzkp_iteration4_poc` ended with:
 
 `ALL ITERATION-4 POC CHECKS PASSED`
 
-The output must be archived with:
+It validated the exact two-credential compound relation in Section 19, request/context and 32-byte nonce binding, all required negative cases, randomized fresh presentations, presentation BARE round-trip, issuer-public JSON round-trip, and issuer-secret JSON restart round-trip.
 
-- `rustc -Vv`;
-- `cargo -V`;
-- CPU information;
-- generated Cargo.lock;
-- SHA-256 of Cargo.lock and PoC source;
-- proof-generation/verification benchmark output.
+The validated environment was:
 
-If a failure is purely an API mismatch, only the `crypto-adapter` design may be adjusted. If a required primitive cannot be composed as specified, the architecture must be reopened before feature implementation.
+| Item | Validated value |
+|---|---|
+| Run timestamp | 2026-08-19T11:07:41+05:30 |
+| OS/kernel | Arch Linux; Linux 7.1.8-arch1-3; x86_64 |
+| CPU | 13th Gen Intel Core i7-13620H; 10 cores / 16 logical CPUs |
+| Rust | rustc 1.95.0 (`59807616e1fa2540724bfbac14d7976d7e4a3860`) |
+| LLVM | 22.1.2 |
+| Cargo | 1.95.0 (`f2d3ce0bd`) |
+| `credx` | 0.2.1 at `691297a7f9ffcc1f51a5d30741086402d64544c9` |
+| BBS backend | `BbsScheme` |
+| Range backend | `bulletproofs-bls` 4.0.0 |
 
-Fallback backend, only if this gate demonstrates a fundamental blocker: Dock's low-level composite proof system behind the same adapter boundary.
+After 3 warmups and 30 measured release-mode runs:
+
+| Metric | Median | p95 | Minimum | Maximum |
+|---|---:|---:|---:|---:|
+| Compound proof generation | 1019.844 ms | 1044.759 ms | 1001.798 ms | 1047.017 ms |
+| Compound proof verification | 99.599 ms | 102.130 ms | 98.005 ms | 102.178 ms |
+| Serialized presentation (`serde_bare`) | 7,982 bytes | 7,982 bytes | 7,982 bytes | 7,982 bytes |
+
+These are a validated PoC baseline on the recorded machine, not a universal performance claim. Production benchmarks and comparison baselines in Sections 35–36 remain future implementation work.
+
+The previous fallback-backend contingency is closed for the frozen core because the selected backend passed. Reopening the backend now requires a new explicit architecture decision supported by evidence.
 
 ---
 
@@ -1472,7 +1511,7 @@ Unsafe wording:
 
 The project is considered technically complete when all of the following are true:
 
-1. Iteration-4 PoC passes on the project machine.
+1. Iteration-4 PoC has passed on the project machine and its exact evidence is archived.
 2. Both issuers bootstrap once and persist state.
 3. DID documents and signed issuer definitions resolve and authenticate.
 4. Wallet creates and safely stores one link secret.
@@ -1499,6 +1538,7 @@ The project is considered technically complete when all of the following are tru
 |---|---|
 | Credential crypto | AnonCreds v2 BBS |
 | Backend revision | `691297a7...544c9` |
+| Validated dependency snapshot | archived `Cargo.lock` with SHA-256 `22ec5f0d...4617a9` |
 | Crypto integration | isolated `crypto-adapter` |
 | Credential profiles | EducationCredentialV1 + EmploymentIncomeCredentialV1 |
 | Hidden holder binding | one wallet-generated blind ScalarClaim |
@@ -1532,6 +1572,10 @@ The project is considered technically complete when all of the following are tru
 | Services | Rust + Axum |
 | Request/definition signature | Ed25519 |
 | ZK wire representation | Serde BARE |
+| Issuer public-state representation | Serde JSON |
+| Issuer secret-state representation | versioned Serde JSON plaintext protected by encryption at rest; never Serde BARE |
+| Blind request validation | only through `Issuer::blind_sign_credential()`; never direct `BlindCredentialRequest::verify()` |
+| Untrusted presentation decoding | size-bounded and panic-contained inside `crypto-adapter` |
 | Blockchain | none in critical path |
 | Full OpenID4VP | future extension |
 | W3C VC positioning | VCDM 2.0-aligned semantics, not full Data Integrity conformance |
@@ -1555,5 +1599,30 @@ The architecture was checked against the project's literature collection and cur
 - W3C Data Integrity BBS Cryptosuites current draft;
 - current IRTF BBS signature draft;
 - pinned AnonCreds v2 source code, tests, CI, and open design issues;
+- Rust standard-library and Reference documentation for `catch_unwind`, unwind safety, and `panic=abort` limitations;
+- Cargo Book guidance for pinned Git revisions, committed lockfiles, and `--locked` reproducibility;
 - the 21 research papers collected for the final-year project, particularly work on selective disclosure, BBS-based credentials, multi-credential subject binding, legacy-signature proofs, revocation, SSI trust, and credential/human binding.
 
+---
+
+# Appendix A. Iteration-4 Validated Findings
+
+## A.1 Validated construction and negative cases
+
+The PoC created and verified one compound presentation proving two valid BBS credentials, equality of the hidden holder link secret, ISCED in `[6, 8]`, income at or above the verifier threshold, both credentials valid on the verification day, exact request/context binding, and a 32-byte verifier nonce. It rejected wrong nonce, changed threshold, changed day, changed audience, wrong issuer definition, tampered challenge, mismatched link secrets, low ISCED, low income, expired education, and not-yet-valid employment inputs.
+
+## A.2 Serialization findings
+
+- Presentation transport: `Presentation<BbsScheme> -> serde_bare -> Presentation<BbsScheme>` passed.
+- Issuer public state: `IssuerPublic<BbsScheme> -> JSON -> IssuerPublic<BbsScheme>` passed.
+- Issuer secret state: `Issuer<BbsScheme> -> JSON -> Issuer<BbsScheme>` passed and the restored issuer issued a credential verifiable under the frozen definition.
+- Serde BARE is rejected for issuer persistent state.
+
+## A.3 Integration and safety findings
+
+- Direct `BlindCredentialRequest::verify()` is forbidden; `Issuer::blind_sign_credential()` is the supported validated path and performs the required blind-context verification.
+- Malformed range-proof deserialization may panic in the dependency. All untrusted presentation decoding must therefore be bounded and panic-contained at the adapter boundary, with process-safe rejection tests.
+
+## A.4 Evidence freeze
+
+Archive and do not modify the validated PoC source, manifest, `rust-toolchain.toml`, `Cargo.lock`, output log, and reproducibility hashes. Production implementation may extract behavior through the adapter, but it must not silently edit the evidence copy or alter the frozen protocol relation.

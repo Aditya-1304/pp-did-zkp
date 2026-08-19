@@ -1,18 +1,18 @@
 # Privacy-Preserving Decentralized Identity (DID) Verification Framework Using ZKP
 
-**Complete Project Understanding, Architecture, Design Decisions, Literature Map, Evaluation Plan, and Panel Preparation Handbook**
+**Complete Project Understanding, Architecture, Design Decisions, Literature Map, Evaluation Plan, and Panel Preparation Handbook — v1.1 Post-Iteration-4**
 
-> AI-ingestion Markdown edition generated from the 71-page pre-Iteration-4 handbook. The substantive text follows the PDF; Mermaid diagrams are added at architecture-heavy sections so coding/review agents can reconstruct the system without relying on raster figures.
+> AI-ingestion Markdown edition updated from the 71-page pre-Iteration-4 handbook after the completed validation run. The original technical depth and Mermaid diagrams are preserved; stale pre-validation instructions are replaced by the validated findings and Production Milestone 1 handoff.
 
-> **Validation status:** Architecture decisions are frozen for implementation, but the exact integrated Iteration-4 Rust PoC must still be run on the project machine before the crypto dependency and measured performance are treated as validated results.
+> **Validation status:** Iteration 4 PASSED on 2026-08-19. The exact relation, `credx` revision, dependency lockfile, runtime environment, serialization decisions, negative cases, and PoC benchmark are archived. Production Milestone 1 is the current phase.
 
 ---
 
 Internal learning and technical reference document
 
-11 August 2026
+Post-validation revision: 19 August 2026
 
-Document status: Pre-Iteration-4 implementation handbook. The architecture has been frozen from the research and source-code study, but the exact integrated Iteration-4 Rust PoC has not yet been executed on the project machine. Any statement in this handbook that depends on that local run is explicitly marked as a validation gate rather than a measured result.
+Document status: Post-Iteration-4 implementation handbook. When older wording conflicts with this revision, the v1.1 Technical Specification and archived `docs/validation/iteration4/FINDINGS.md` take precedence. The exact protocol relation, claim indexes, statement IDs, DID/trust separation, and mandatory-core revocation boundary were not changed by validation.
 
 Primary purpose: This document is written for the project team to study. It explains not only what will be built, but why every important choice was made, how the pieces connect, which claims are safe to make, which claims would be technically wrong, and how to answer a panel that challenges the design.
 
@@ -39,7 +39,7 @@ Part VII - Literature: what each of the nine formal papers and the wider researc
 
 Part VIII - Comparisons: full disclosure, Merkle disclosure, SD-JWT, W3C BBS, general-purpose SNARKs, AnonCreds v2, and Dock.
 
-Part IX - Evaluation and Build Plan: Iteration-4 validation gate, benchmarks, negative tests, implementation milestones, and deployment.
+Part IX - Evaluation and Build Plan: completed Iteration-4 validation record, future comparison benchmarks, negative tests, implementation milestones, and deployment.
 
 Part X - Panel and Judge Preparation: short, deep, and judge-safe answers to the questions most likely to be asked.
 
@@ -207,7 +207,7 @@ That was the correct state for an early research document. It was not a design f
 
 The most important lesson is that the final architecture was not chosen because one technology sounded fashionable. Each iteration removed an assumption that was difficult to defend or implement.
 
-How the design moved from the old working specification to the Iteration-4 validation gate.
+How the design moved from the old working specification through the successful Iteration-4 validation gate.
 
 
 ## 10. Iteration 1 - choosing the credential/proof family
@@ -226,7 +226,7 @@ Building a custom SNARK circuit for an ordinary signature would add circuit-audi
 
 The system-level research gap remains because the toolkit does not itself define our DID-authenticated issuer-definition layer, contextual trust model, exact credential profiles, request compiler, replay lifecycle, wallet, consent flow, and evaluation methodology.
 
-Dock’s composite-proof system remains a fallback behind the crypto adapter, not a second backend that we try to implement at the same time.
+Dock’s composite-proof system remains a comparison/reference architecture. The fallback contingency is closed for the frozen core because the selected AnonCreds v2 backend passed Iteration 4; changing backends now requires a new explicit architecture decision and revalidation.
 
 
 ## 11. Iteration 2 - removing arbitrary hidden degree set membership
@@ -331,18 +331,18 @@ dynamic RevocationStateV1 that may evolve separately if the revocation stretch g
 
 One-time issuer bootstrap and the static/dynamic separation.
 
-This exact invariant is one of the reasons Iteration 4 exists. It has been reasoned from the current source model, but our integrated local PoC must still prove that the final relation and serialization work exactly as expected.
+Iteration 4 confirmed that the final relation works with the frozen initial issuer-public definitions and that `IssuerPublic<BbsScheme>` survives JSON round-trip. It also confirmed issuer restart behavior using a JSON round-trip of `Issuer<BbsScheme>`. The static-definition/dynamic-revocation separation therefore remains frozen.
 
 
 ## 17. What Iteration 4 is and is not
 
-Iteration 4 is not another architecture brainstorming exercise. It is the executable validation gate before production implementation.
+Iteration 4 was the executable validation gate before production implementation, and it has passed.
 
-It must test the exact final relation with two issuers, the same blind link secret, two signature statements, one equality statement, the education and income ranges, validity ranges, the exact nonce/request context, stable public serialization, issuer persistence, negative cases, and proof size/timing.
+It tested the exact final relation with two issuers, the same blind link secret, two signature statements, one equality statement, the education and income ranges, validity ranges, the exact nonce/request context, stable public serialization, issuer persistence, negative cases, and proof size/timing.
 
-At the time of this handbook, that program has been prepared but has not been run on the project machine. Therefore this document never presents a local proof-generation time or proof size as a result.
+On the validated Arch Linux machine, every required check passed. After three warmups and 30 measured release-mode runs, proof generation was 1019.844 ms median / 1044.759 ms p95, verification was 99.599 ms median / 102.130 ms p95, and the serialized presentation was 7,982 bytes.
 
-If Iteration 4 reveals only a library API mismatch, the crypto-adapter can change while the architecture remains intact. If it reveals that a required primitive cannot be composed correctly, the architecture must be reopened before the rest of the system is implemented.
+Validation also established three implementation constraints: use `Issuer::blind_sign_credential()` rather than directly calling `BlindCredentialRequest::verify()`; persist issuer secret state through a versioned JSON plaintext representation protected by encryption at rest rather than Serde BARE; and isolate hostile presentation decoding behind size limits and panic containment because malformed range-proof deserialization may panic in the dependency.
 
 
 # Part III - Cryptographic Ideas in Easy but Technical Language
@@ -560,7 +560,13 @@ The primary backend is:
 
 - Rust toolchain for reproducible PoC/benchmarking: 1.95.0
 
-lockfile: mandatory after Iteration-4 validation.
+- range backend: bulletproofs-bls 4.0.0
+
+- exact validated Cargo.lock SHA-256: 22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9
+
+- exact validated PoC src/main.rs SHA-256: c021cba7273cb41abe2689a869e12a32d6f31862d6d8a2d4d7179ff2509122a0
+
+The archived manifest, source, lockfile, environment output, and hashes are frozen evidence. Production and CI reproduction use the pinned revision and committed lockfile with `--locked`.
 
 All direct credx access is isolated in crypto-adapter.
 
@@ -739,7 +745,7 @@ Bootstrap flow:
 
 - call Issuer<BbsScheme>::new once
 
-- persist issuer secret state
+- serialize issuer secret state to the validated versioned JSON plaintext representation, encrypt and integrity-protect it at rest, and persist the encrypted record
 
 - preserve the initial IssuerPublic<BbsScheme> snapshot returned at bootstrap
 
@@ -750,6 +756,8 @@ Bootstrap flow:
 add its digest to verifier trust configuration.
 
 Normal service restart loads existing state and SHALL NOT regenerate the issuer.
+
+Serde BARE SHALL NOT be used for issuer persistent state. JSON is only the validated inner serialization; it still contains issuer secret key material and must never be written to disk unencrypted. The encrypted outer record carries an explicit storage version so migrations are deliberate.
 
 
 ### Why the initial public snapshot is frozen
@@ -947,7 +955,7 @@ The demo SHALL make clear that this authentication substitutes for real institut
 
 - wallet sends issuance-session identifier and blind request
 
-- issuer verifies the blind request
+- issuer checks the issuance session and passes the request to `Issuer::blind_sign_credential()`, which performs the required blind-context verification as part of the supported blind-signing path
 
 - issuer loads authoritative claims for the session
 
@@ -962,6 +970,8 @@ The demo SHALL make clear that this authentication substitutes for real institut
 wallet stores only the credential plus the trusted issuer-definition digest and local metadata in the encrypted vault.
 
 The current CredentialBundle.issuer snapshot is not used as the verifier’s trusted definition identity.
+
+The application must not call `BlindCredentialRequest::verify()` directly. In any older explanation, “issuer verifies the blind request” means the validation performed inside `Issuer::blind_sign_credential()` after session and authoritative-claim checks.
 
 
 ## 38. VerificationRequestV1
@@ -1411,7 +1421,7 @@ protocol version.
 
 The issuer, not the wallet, selects authoritative education/employment claims from its synthetic dataset.
 
-Issuer secret state SHALL be persisted and protected from casual disclosure. Production HSM/key-management design is outside project scope.
+Issuer secret state SHALL be serialized as versioned JSON plaintext and then protected with authenticated encryption at rest. It must never be persisted as plaintext or as Serde BARE. Production HSM/key-management design is outside project scope.
 
 
 ## 46. Verifier Service
@@ -1618,13 +1628,15 @@ Objects hashed/signed at application layer: RFC 8785 JCS UTF-8
 
 ZK presentation: serde_bare bytes, transported as base64url or binary body
 
-IssuerPublic<BbsScheme> inside definition: Serde JSON after Iteration-4 round-trip validation
+IssuerPublic<BbsScheme> inside definition: validated Serde JSON representation
 
-issuer secret state: versioned BARE payload inside protected/encrypted storage
+issuer secret state: validated versioned Serde JSON plaintext representation inside authenticated encrypted storage; never Serde BARE
 
 wallet encrypted payloads: versioned serialized payload encrypted with XChaCha20-Poly1305
 
 All external structures include an explicit version field.
+
+Untrusted presentation decoding is a security boundary. The verifier first validates the envelope version and rejects encoded or decoded lengths above the configured maximum. Dependency deserialization and immediate structural validation run inside a panic-contained `crypto-adapter` boundary. Malformed range-proof bytes that trigger an unwinding dependency panic become a stable deserialization error and must not terminate the verifier process. Panic containment complements, but does not replace, byte limits, structural validation, resource limits, or worker-process isolation where stronger containment is required.
 
 
 ## 51. Domain Separation
@@ -1865,9 +1877,13 @@ Mandatory automated tests include:
 
 - two concurrent successful submissions result in exactly one acceptance
 
-- bit-flipped presentation fails
+- bit-flipped presentation rejects without uncaught panic or process termination
 
-- truncated presentation fails
+- truncated presentation rejects without uncaught panic or process termination
+
+- malformed/random range-proof bytes reject without uncaught panic or process termination
+
+- oversized presentation rejects before dependency deserialization
 
 - unsupported profile version fails
 
@@ -1875,11 +1891,13 @@ Mandatory automated tests include:
 
 - modified vault ciphertext fails AEAD authentication
 
-- issuer secret-state save/load retains ability to issue under frozen definition
+- encrypted, versioned JSON issuer secret-state save/load retains ability to issue under frozen definition
 
 - IssuerPublic JSON round-trip preserves proof verification
 
 two fresh presentation sessions yield different serialized proof bytes.
+
+Every hostile presentation-decoding test must also verify that the same process remains healthy and successfully verifies a subsequent valid presentation.
 
 
 # Part V - End-to-End Flow: What Actually Happens on Demo Day
@@ -1937,7 +1955,7 @@ sequenceDiagram
 
     A->>I: Bootstrap credential profile once
     I->>I: Create CredentialSchema + Issuer<BbsScheme>
-    I->>S: Persist encrypted issuer secret state
+    I->>S: Persist versioned JSON state under authenticated encryption
     I->>I: Freeze bootstrap IssuerPublic
     I->>D: Publish DID document
     I->>D: Publish signed IssuerCredentialDefinitionV1
@@ -1952,7 +1970,7 @@ Define EducationCredentialV1 in the exact frozen claim order.
 
 Create the AnonCreds issuer once.
 
-Persist the issuer secret state.
+Serialize the issuer secret state as versioned JSON and persist it only after authenticated encryption.
 
 Preserve the initial public snapshot used for the credential definition.
 
@@ -2004,7 +2022,7 @@ sequenceDiagram
     W->>W: Create BlindCredentialRequest(link_secret)
     W->>U: issuance_session_id + blind request
     U->>U: Load authoritative education claims
-    U->>U: Add hidden revocation_id and blind-sign credential
+    U->>U: Add hidden revocation_id; call Issuer::blind_sign_credential
     U-->>W: BlindCredentialBundle
     W->>W: Unblind, validate, encrypt, and store credential
 ```
@@ -2012,6 +2030,8 @@ sequenceDiagram
 The holder starts a simulated university issuance session. The university authenticates the subject using the fixture/session logic. This authentication step matters because the later equality proof is meaningful only if issuers bind the wallet secret to the intended subject.
 
 The wallet sends a blind issuance request for holder_link_secret. The university supplies authoritative education claims from its own data source; the holder must not be able to choose isced_level or graduation data arbitrarily. The issuer blind-signs the combined credential. The wallet finalizes it and stores it encrypted.
+
+The validated issuer path is `Issuer::blind_sign_credential()`. The application does not separately invoke `BlindCredentialRequest::verify()`.
 
 A safe UI may display a summary such as “Education credential received from Example University” while keeping raw cryptographic objects in Rust-side storage.
 
@@ -2160,7 +2180,7 @@ The proof transcript is additionally bound to the request digest through the pre
 
 The wallet does not send two complete credentials. It sends the serialized compound presentation plus the minimum public/disclosed data required by the presentation format and protocol envelope.
 
-For the research comparison, the exact wire size will be measured after the Iteration-4 and benchmark implementation. We do not invent a proof-size number in advance.
+The validated Iteration-4 compound presentation is exactly 7,982 bytes in Serde BARE form across all 30 measured runs. This is the PoC baseline for the frozen relation. Final end-to-end wire size, framing overhead, and comparison-baseline sizes still require Production Milestone 8 measurements.
 
 
 ## 66. Verifier verification pipeline
@@ -2586,7 +2606,7 @@ These systems are valuable implementation exemplars for proving facts about issu
 
 ### Dock crypto composite proof system
 
-Dock provides low-level Rust cryptographic components for BBS/BBS+, equality/range composition, accumulators, and related primitives. It remains our fallback reference if the exact AnonCreds v2 composition is fundamentally blocked. Because it exposes a lower-level cryptographic surface, using it would increase integration responsibility.
+Dock provides low-level Rust cryptographic components for BBS/BBS+, equality/range composition, accumulators, and related primitives. It remains a useful comparison/reference, but it is not an active fallback after the successful AnonCreds v2 validation. Adopting it would reopen the architecture and increase integration responsibility.
 
 
 ## 94. How the papers connect instead of competing
@@ -2724,7 +2744,7 @@ General-purpose SNARK - Hidden exact values: Yes; Hidden numeric predicate: Yes;
 
 AnonCreds v2 toolkit - Hidden exact values: Yes; Hidden numeric predicate: Yes; Cross-credential hidden equality: Yes; DID/trust layer included: Higher-level system not our exact design; Replay/session layer included: Application layer needed; Role in our work: Selected crypto engine
 
-Dock composite crypto - Hidden exact values: Yes; Hidden numeric predicate: Yes; Cross-credential hidden equality: Yes; DID/trust layer included: Application layer needed; Replay/session layer included: Application layer needed; Role in our work: Fallback/reference
+Dock composite crypto - Hidden exact values: Yes; Hidden numeric predicate: Yes; Cross-credential hidden equality: Yes; DID/trust layer included: Application layer needed; Replay/session layer included: Application layer needed; Role in our work: Comparison/reference; not active frozen backend
 
 Our framework - Hidden exact values: Yes; Hidden numeric predicate: Yes; Cross-credential hidden equality: Yes; DID/trust layer included: DID + signed definition + contextual trust; Replay/session
 
@@ -2760,7 +2780,7 @@ standards alignment.
 We aim to show where our design gives a stronger combination of privacy and compound semantics, and what that combination costs.
 
 
-# Part IX - Evaluation, Iteration-4 Gate, and Implementation Plan
+# Part IX - Evaluation, Completed Iteration-4 Validation, and Implementation Plan
 
 
 ## 104. Evaluation Methodology
@@ -2946,34 +2966,32 @@ expiry.
 
 All mutations must result in rejection.
 
-Additionally test malformed/truncated proof payloads and concurrent replay.
+Additionally test malformed, truncated, random range-proof, and oversized payloads plus concurrent replay. Hostile decoding must be process-safe: rejection is insufficient if the verifier panics, exits, or cannot verify a later valid proof.
 
 
-## 108. Iteration-4 Feasibility Gate
+## 108. Iteration-4 Validation Result - PASSED
 
-The provided ppdidzkp_iteration4_poc program is the final pre-implementation crypto gate.
+The archived `ppdidzkp_iteration4_poc` completed on 2026-08-19 with `ALL ITERATION-4 POC CHECKS PASSED`.
 
-It must end with:
+Validated environment:
 
-ALL ITERATION-4 POC CHECKS PASSED
+- Arch Linux, kernel 7.1.8-arch1-3, x86_64
+- 13th Gen Intel Core i7-13620H, 10 physical cores / 16 logical CPUs
+- rustc 1.95.0, commit 59807616e1fa2540724bfbac14d7976d7e4a3860
+- Cargo 1.95.0, commit f2d3ce0bd
+- LLVM 22.1.2
+- credx 0.2.1 at 691297a7f9ffcc1f51a5d30741086402d64544c9
+- BbsScheme with bulletproofs-bls 4.0.0
 
-The output must be archived with:
+Three warmups and 30 measured release runs produced:
 
-- rustc -Vv
+| Metric | Median | p95 | Minimum | Maximum |
+|---|---:|---:|---:|---:|
+| Proof generation | 1019.844 ms | 1044.759 ms | 1001.798 ms | 1047.017 ms |
+| Proof verification | 99.599 ms | 102.130 ms | 98.005 ms | 102.178 ms |
+| Serde BARE presentation | 7,982 bytes | 7,982 bytes | 7,982 bytes | 7,982 bytes |
 
-- cargo -V
-
-- CPU information
-
-- generated Cargo.lock
-
-- SHA-256 of Cargo.lock and PoC source
-
-proof-generation/verification benchmark output.
-
-If a failure is purely an API mismatch, only the crypto-adapter design may be adjusted. If a required primitive cannot be composed as specified, the architecture must be reopened before feature implementation.
-
-Fallback backend, only if this gate demonstrates a fundamental blocker: Dock’s low-level composite proof system behind the same adapter boundary.
+The run passed the happy path, request/nonce/policy/issuer mutation cases, cross-credential equality failure, range and temporal failures, randomized fresh-proof check, public JSON round-trip, presentation BARE round-trip, and restored-issuer JSON restart issuance. These measurements are machine-specific PoC baselines, not universal or production-readiness claims.
 
 
 ## 109. Project Contribution / Novelty Statement
@@ -3048,7 +3066,7 @@ Unsafe wording:
 
 The project is considered technically complete when all of the following are true:
 
-Iteration-4 PoC passes on the project machine.
+Iteration-4 PoC has passed on the project machine and its exact evidence is archived.
 
 Both issuers bootstrap once and persist state.
 
@@ -3208,11 +3226,11 @@ Benchmark scenarios from full disclosure to the final compound presentation.
 This lets us isolate the cost added by privacy and by each semantic guarantee. For example, comparing B4 and B5 isolates the cost of cross-credential equality, while comparing B3 and B5 compares two independent private proofs with one compound proof.
 
 
-## 115. Why there is no promised millisecond target yet
+## 115. How to interpret the validated millisecond baseline
 
-Before Iteration 4 runs on the actual project machine, any hard target would be invented. The literature contains benchmark values from different cryptographic systems, hardware, languages, and relations. Those values are useful context but are not a prediction of our exact compound proof.
+Iteration 4 now provides a real machine-specific baseline: about 1.02 seconds median to generate the compound proof and 99.6 milliseconds median to verify it on the recorded i7-13620H Arch Linux machine. These values describe the frozen PoC relation and must not be generalized to all devices, deployments, or future dependency revisions.
 
-The project will report measured values with environment details and distribution statistics. If proving is slower than expected, that can still be a valid research result as long as the bottleneck is explained and the system remains usable for the intended demonstration.
+The production evaluation will still report full environment details, distribution statistics, end-to-end overhead, memory, DID resolution, wallet KDF time, and comparison baselines. A different result in production is valid research evidence if the build profile, code revision, dependency snapshot, relation, and environment are recorded and the difference is explained.
 
 
 ## 116. The exact negative-test story
@@ -3623,67 +3641,21 @@ Rules:
 UI never receives secret-bearing backend types.
 
 
-## 120. Iteration-4 Gate - Do This First
+## 120. Iteration-4 Evidence Freeze and Production Handoff
 
-Do not start Tauri, Axum, DID hosting, or database work until the cryptographic gate passes.
+Iteration 4 is complete. The frozen evidence set contains the exact PoC source, manifest, `rust-toolchain.toml`, release output, reproducibility hashes, and validated `Cargo.lock`. Do not edit that evidence copy while extracting behavior into production crates.
 
-Use the supplied project:
+The validated dependency and representation rules are:
 
-ppdidzkp_iteration4_poc
+- credx 0.2.1 at revision 691297a7f9ffcc1f51a5d30741086402d64544c9
+- Cargo.lock SHA-256 22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9
+- presentations use Serde BARE
+- issuer public and secret state use the validated Serde JSON representation
+- secret-state JSON is versioned and encrypted at rest
+- blind issuance uses `Issuer::blind_sign_credential()` without a direct `BlindCredentialRequest::verify()` call
+- presentation decoding is size-bounded and panic-contained at the crypto-adapter boundary
 
-
-### Arch Linux environment
-
-
-```text
-sudo pacman -Syu --needed base-devel git rustup
-rustup toolchain install 1.95.0
-rustup component add rustfmt clippy --toolchain 1.95.0
-```
-
-Then:
-
-
-```text
-cd ppdidzkp_iteration4_poc
-cargo generate-lockfile
-./run.sh
-```
-
-
-### Gate acceptance
-
-Mandatory final line:
-
-
-```text
-ALL ITERATION-4 POC CHECKS PASSED
-```
-
-Archive:
-
-- output log
-
-- Cargo.lock
-
-- rustc -Vv
-
-- proof size
-
-- prove median/p95
-
-- verify median/p95
-
-environment information.
-
-
-### Failure policy
-
-If the failure is a compiler/API issue that does not invalidate a primitive, fix only the PoC/adapter.
-
-If different schemas cannot participate in the equality relation, or the six simultaneous range predicates cannot be composed, reopen the architecture before continuing.
-
-Do not hide or work around a failed security property in application code.
+Production work begins with Milestone 1. The PoC remains a reproducible reference and regression oracle, not the production module.
 
 
 ## 121. Wallet Vault Build Plan
@@ -3923,15 +3895,19 @@ request state transitions.
 
 ### Crypto adapter tests
 
-- Iteration-4 matrix
+- archived Iteration-4 matrix remains green
 
 - issuer public JSON round-trip
 
-- issuer state round-trip
+- encrypted, versioned JSON issuer-state round-trip
 
 - independent presentation-schema reconstruction
 
-serialization tampering.
+- serialization tampering
+
+- malformed, truncated, random range-proof, and oversized input rejects without uncaught panic or process termination
+
+- a valid presentation verifies after every hostile decoding attempt.
 
 
 ### Integration tests
@@ -3961,7 +3937,9 @@ replay.
 
 - altered vault ciphertext
 
-concurrent duplicate submissions.
+- concurrent duplicate submissions
+
+- length-limit bypass attempts and malformed-proof panic containment.
 
 
 ## 127. Benchmark Architecture
@@ -4140,7 +4118,9 @@ Dependency lockfiles committed. ☐
 
 ### Milestone 0 - Iteration-4 crypto validation
 
-Deliverable: exact PoC output and lockfile.
+Status: COMPLETE - PASSED on 2026-08-19.
+
+Archived deliverable: exact PoC source, output, environment capture, hashes, and lockfile.
 
 Acceptance:
 
@@ -4496,9 +4476,9 @@ The contribution is the bounded system architecture and its evaluated combinatio
 
 ## 138. Freeze Rules
 
-The architecture is considered frozen after Iteration-4 unless one of these occurs:
+The architecture is frozen after the successful Iteration-4 result unless one of these occurs:
 
-- the exact compound PoC cannot be constructed with the pinned backend
+- a regression shows that the exact archived compound PoC no longer works under the pinned dependency snapshot
 
 - a security test demonstrates that the request context is not cryptographically bound as specified
 
@@ -4511,17 +4491,17 @@ Normal implementation inconvenience is not a reason to redesign the architecture
 
 ## 139. Immediate Next Actions
 
-Run the Iteration-4 PoC on the target Arch Linux machine.
+Begin Production Milestone 1 by creating the final Cargo workspace and the initial `domain-model`, `credential-profiles`, and `crypto-adapter` crates.
 
-Preserve results/iteration4-output.txt and Cargo.lock.
+Keep the Iteration-4 PoC, output, hashes, and validated lockfile unchanged as evidence; reproduce them with `--locked`.
 
-Insert the measured proof-generation, verification, and proof-size values into the technical-spec validation appendix.
+Encode the frozen claim indexes, statement IDs, and generator-domain strings as named constants.
 
-Create the final project Rust workspace.
+Extract the validated statement construction, presentation Serde BARE transport, JSON issuer-state persistence, and blind-signing path into the adapter instead of rewriting them from memory.
 
-Copy the tested statement-building logic into crypto-adapter rather than rewriting it from memory.
+Build the bounded panic-safe presentation-decoding boundary before any verifier HTTP endpoint accepts presentation bytes.
 
-Begin Milestone 1 only after the PoC gate is green.
+Use focused RED/GREEN slices for new production behavior. Iteration 4 is no longer a pending gate.
 
 
 # Part X - Panel and Judge Preparation
@@ -4728,7 +4708,7 @@ Replace absolute claims with the exact property and its assumptions.
 
 Module/dependency view. Only the crypto adapter imports the selected AnonCreds backend.
 
-Core crypto: AnonCreds v2 credx, BBS backend, pinned candidate revision after the Iteration-4 gate.
+Core crypto: AnonCreds v2 credx 0.2.1, BBS backend, validated revision 691297a7f9ffcc1f51a5d30741086402d64544c9, bulletproofs-bls 4.0.0, and archived Cargo.lock.
 
 Identity: did:web main demonstration, did:key deterministic tests.
 
@@ -5042,7 +5022,7 @@ This section is intentionally machine-oriented. Give it to a coding agent togeth
 
 ## Non-negotiable architecture rules
 
-1. Do not replace AnonCreds v2 BBS with a SNARK, zkVM, SD-JWT, plain BBS Data Integrity, or blockchain unless the Iteration-4 PoC proves the pinned backend unusable and the architecture decision is explicitly reopened.
+1. Do not replace the validated AnonCreds v2 BBS backend with a SNARK, zkVM, SD-JWT, plain BBS Data Integrity, or blockchain unless a new explicit architecture decision reopens the frozen backend with evidence.
 2. Application crates must not import `credx` directly. Only `crypto-adapter` owns the backend dependency.
 3. `holder_link_secret` is wallet-generated, random, blindable, hidden, and reused only within one wallet identity profile so equality can be proved across independently issued credentials.
 4. Do not describe equality of link secrets as biometric or legal identity. It proves same hidden holder binding under the trusted-issuance assumption.
@@ -5051,13 +5031,56 @@ This section is intentionally machine-oriented. Give it to a coding agent togeth
 7. Statement IDs and commitment-generator domain strings are deterministic protocol constants. Never generate them randomly in the production request compiler.
 8. DID resolution and issuer trust are separate. A resolvable DID is not automatically trusted.
 9. `IssuerCredentialDefinitionV1` is authenticated by the issuer DID `assertionMethod`; verifier requests use a verifier DID `authentication` key.
-10. The issuer schema, issuer key material, and bootstrap IDs are created once and persisted. Normal process restarts must load state rather than regenerate it.
+10. The issuer schema, issuer key material, and bootstrap IDs are created once and persisted. Issuer secret state uses versioned Serde JSON plaintext protected by authenticated encryption at rest; never use Serde BARE. Normal process restarts load state rather than regenerate it.
 11. Revocation is not claimed in the core. The structured result must report `NOT_CHECKED` unless an actual non-revocation proof is implemented and verified.
 12. Raw credentials, exact income, exact ISCED level, holder link secret, and revocation identifiers must never be sent to the verifier in the main privacy-preserving mode or logged in plaintext.
 13. Replay acceptance requires an atomic `ISSUED -> CONSUMED` transition. Invalid proofs do not consume requests.
 14. Use synthetic data only. No real Aadhaar, PAN, passport, salary, or student records are required.
 15. Do not claim full W3C BBS, full OpenID4VP, universal identity support, perfect anonymity, or production readiness.
+16. Do not call `BlindCredentialRequest::verify()` directly. Use the validated `Issuer::blind_sign_credential()` flow, which performs blind-context verification.
+17. Enforce version and byte limits before presentation deserialization. Contain dependency panics inside `crypto-adapter` and prove malformed/truncated/random/oversized input is process-safe.
+18. Preserve the exact archived Iteration-4 PoC, dependency revision, and `Cargo.lock`; dependency changes require a new validation run.
 
 ## Implementation order
 
-Run Iteration-4 PoC -> freeze dependency revision/Cargo.lock -> scaffold workspace -> implement domain/protocol types -> issuer bootstrap + definitions -> two blind-issuance flows -> encrypted wallet core -> signed verification requests -> deterministic policy compiler -> compound presentation -> verifier trust/replay pipeline -> integration/negative tests -> minimal UI -> benchmarks -> stretch features only after core is stable.
+Iteration-4 PASSED and evidence frozen -> scaffold Production Milestone 1 workspace -> implement domain/profile constants -> build crypto-adapter with bounded panic-safe decoding -> issuer bootstrap + encrypted versioned JSON state -> two validated blind-issuance flows -> encrypted wallet core -> signed verification requests -> deterministic policy compiler -> compound presentation -> verifier trust/replay pipeline -> integration/process-safety tests -> minimal UI -> production comparison benchmarks -> stretch features only after core is stable.
+
+---
+
+# Appendix A - Iteration-4 Validated Findings
+
+## A.1 Result and exact construction
+
+Iteration 4 ended with `ALL ITERATION-4 POC CHECKS PASSED`. One compound presentation proved two valid issuer credentials, equality of their hidden holder link secrets, ISCED in `[6, 8]`, annual income at or above the verifier threshold, education and employment validity on the verification day, full request/context binding, and the 32-byte verifier nonce.
+
+The negative matrix rejected wrong nonce, changed threshold, changed verification day, changed audience, wrong education issuer definition, tampered presentation challenge, different link secrets, ISCED below 6, income below threshold, expired education, and not-yet-valid employment inputs. Two fresh presentations from the same credentials serialized differently and both verified.
+
+## A.2 Validated environment and benchmark
+
+| Item | Validated value |
+|---|---|
+| Run time | 2026-08-19T11:07:41+05:30 |
+| Host | Arch Linux 7.1.8-arch1-3, x86_64 |
+| CPU | Intel Core i7-13620H, 10 cores / 16 logical CPUs |
+| Rust / Cargo / LLVM | 1.95.0 / 1.95.0 / 22.1.2 |
+| credx | 0.2.1 at 691297a7f9ffcc1f51a5d30741086402d64544c9 |
+| Range backend | bulletproofs-bls 4.0.0 |
+
+| Metric, 3 warmups + 30 measured release runs | Median | p95 | Minimum | Maximum |
+|---|---:|---:|---:|---:|
+| Proof generation | 1019.844 ms | 1044.759 ms | 1001.798 ms | 1047.017 ms |
+| Proof verification | 99.599 ms | 102.130 ms | 98.005 ms | 102.178 ms |
+| Serde BARE presentation | 7,982 bytes | 7,982 bytes | 7,982 bytes | 7,982 bytes |
+
+## A.3 Serialization and integration findings
+
+- `Presentation<BbsScheme> -> serde_bare -> Presentation<BbsScheme>` passed.
+- `IssuerPublic<BbsScheme> -> JSON -> IssuerPublic<BbsScheme>` passed.
+- `Issuer<BbsScheme> -> JSON -> Issuer<BbsScheme>` passed, and the restored issuer issued a credential verifiable under the frozen definition.
+- Serde BARE is rejected for issuer persistent state; versioned JSON plaintext must be encrypted and integrity-protected at rest.
+- `Issuer::blind_sign_credential()` is the supported validated blind-issuance path. Direct `BlindCredentialRequest::verify()` calls are forbidden.
+- Malformed range-proof bytes may panic during dependency deserialization. Untrusted presentation decoding must be bounded, panic-contained, and tested for process-safe rejection.
+
+## A.4 Evidence freeze
+
+The validated `Cargo.lock` SHA-256 is `22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9`; the validated PoC `src/main.rs` SHA-256 is `c021cba7273cb41abe2689a869e12a32d6f31862d6d8a2d4d7179ff2509122a0`. Archive the exact evidence and do not silently update it. Production dependency changes require a new recorded validation run.

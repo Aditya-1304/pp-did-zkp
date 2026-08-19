@@ -1,8 +1,12 @@
 # Privacy-Preserving DID Verification Framework Using ZKP
-## Frozen Architecture and Implementation Plan v1.0
+## Frozen Architecture and Implementation Plan v1.1 — Post-Iteration-4
 
 **Freeze date:** 2026-08-10  
-**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.0.md`
+**Post-validation update:** 2026-08-19  
+**Status:** Iteration 4 PASSED; Production Milestone 1 is now active.  
+**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.1_Post_Iteration4.md`
+
+> The archived Iteration-4 evidence and the v1.1 technical specification supersede pre-validation instructions. Protocol claim indexes, statement IDs, DID/trust semantics, the exact compound relation, and the core `NOT_CHECKED` revocation boundary are unchanged.
 
 ---
 
@@ -316,55 +320,44 @@ Rules:
 
 ---
 
-# 7. Iteration-4 Gate — Do This First
+# 7. Iteration-4 Validation Record — PASSED
 
-Do not start Tauri, Axum, DID hosting, or database work until the cryptographic gate passes.
-
-Use the supplied project:
-
-`ppdidzkp_iteration4_poc`
-
-## 7.1 Arch Linux environment
-
-```bash
-sudo pacman -Syu --needed base-devel git rustup
-rustup toolchain install 1.95.0
-rustup component add rustfmt clippy --toolchain 1.95.0
-```
-
-Then:
-
-```bash
-cd ppdidzkp_iteration4_poc
-cargo generate-lockfile
-./run.sh
-```
-
-## 7.2 Gate acceptance
-
-Mandatory final line:
+The `ppdidzkp_iteration4_poc` gate completed on 2026-08-19 with:
 
 ```text
 ALL ITERATION-4 POC CHECKS PASSED
 ```
 
-Archive:
+The exact PoC source, manifest, Rust toolchain file, output, reproducibility hashes, and `Cargo.lock` are archived and SHALL remain unchanged as evidence. The dependency snapshot is `credx` 0.2.1 at revision `691297a7f9ffcc1f51a5d30741086402d64544c9`, `bulletproofs-bls` 4.0.0, and `Cargo.lock` SHA-256 `22ec5f0dd652604208341d7922f8c5130be5ffa80b3b2adce13739fd3a4617a9`.
 
-- output log;
-- Cargo.lock;
-- `rustc -Vv`;
-- proof size;
-- prove median/p95;
-- verify median/p95;
-- environment information.
+## 7.1 Validated runtime
 
-## 7.3 Failure policy
+| Item | Value |
+|---|---|
+| Host | Arch Linux, kernel 7.1.8-arch1-3, x86_64 |
+| CPU | 13th Gen Intel Core i7-13620H, 10 cores / 16 logical CPUs |
+| Rust | 1.95.0, commit `59807616e1fa2540724bfbac14d7976d7e4a3860` |
+| Cargo | 1.95.0, commit `f2d3ce0bd` |
+| LLVM | 22.1.2 |
 
-If the failure is a compiler/API issue that does not invalidate a primitive, fix only the PoC/adapter.
+## 7.2 Validated PoC baseline
 
-If different schemas cannot participate in the equality relation, or the six simultaneous range predicates cannot be composed, reopen the architecture before continuing.
+Thirty release-mode measurements after three warmups produced:
 
-Do not hide or work around a failed security property in application code.
+| Metric | Median | p95 | Minimum | Maximum |
+|---|---:|---:|---:|---:|
+| Proof generation | 1019.844 ms | 1044.759 ms | 1001.798 ms | 1047.017 ms |
+| Proof verification | 99.599 ms | 102.130 ms | 98.005 ms | 102.178 ms |
+| `serde_bare` presentation | 7,982 bytes | 7,982 bytes | 7,982 bytes | 7,982 bytes |
+
+These numbers are the Iteration-4 machine baseline, not the final multi-baseline evaluation.
+
+## 7.3 Validated adapter constraints
+
+1. Use `Issuer::blind_sign_credential()` for blind issuance. Do not call `BlindCredentialRequest::verify()` directly; blind-context verification occurs in the supported blind-signing path.
+2. Use `serde_bare` for presentation transport.
+3. Use an explicit, versioned Serde JSON plaintext representation for `Issuer<BbsScheme>` persistence, then encrypt and integrity-protect it at rest. Do not use Serde BARE for issuer state.
+4. Treat presentation bytes as bounded hostile input. Malformed range-proof deserialization can panic, so decoding belongs inside a size-bounded, panic-contained `crypto-adapter` boundary and must return a stable rejection without killing the verifier process.
 
 ---
 
@@ -388,6 +381,17 @@ Creates:
 - `IssuerCredentialDefinitionV1` body;
 - definition digest;
 - Ed25519 definition signature.
+
+The issuer secret-state persistence pipeline is:
+
+```text
+Issuer<BbsScheme>
+  -> versioned Serde JSON plaintext
+  -> authenticated encryption at rest
+  -> issuer-state.enc
+```
+
+On startup, reverse this pipeline, validate the version, deserialize JSON inside the adapter, and check consistency with the frozen public definition before accepting requests. Serde BARE is forbidden for issuer persistent state.
 
 Persist:
 
@@ -462,7 +466,7 @@ sequenceDiagram
     H->>H: Load/generate holder_link_secret
     H->>H: Create BlindCredentialRequest(link_secret)
     H->>U: issuance_session_id + blind request
-    U->>U: Verify session and blind request
+    U->>U: Verify session; call Issuer::blind_sign_credential
     U->>U: Load authoritative education claims
     U->>U: Generate hidden revocation_id
     U->>U: Blind-sign credential
@@ -472,6 +476,8 @@ sequenceDiagram
 ```
 
 Employer issuance is structurally identical, but uses an independent issuer, schema, signing key, and internal subject record.
+
+`BlindCredentialRequest::verify()` is never called directly. In this diagram, request verification is the verification performed within the validated `Issuer::blind_sign_credential()` path after session and issuer-controlled claim checks.
 
 ---
 
@@ -547,7 +553,8 @@ sequenceDiagram
     V->>V: Authenticate issuer definitions
     V->>T: Check definitions trusted for profiles
     T-->>V: Trust decisions
-    V->>C: Trusted definitions + stored request + presentation
+    V->>C: Trusted definitions + stored request + bounded presentation
+    C->>C: Enforce version/size; panic-contained deserialize
     C->>C: Rebuild presentation schema
     C->>C: Presentation::verify
     C-->>V: Crypto result
@@ -814,11 +821,13 @@ The UI should display high-level reason codes rather than raw cryptographic exce
 
 ## Crypto adapter tests
 
-- Iteration-4 matrix;
+- archived Iteration-4 matrix remains green;
 - issuer public JSON round-trip;
-- issuer state round-trip;
+- encrypted, versioned JSON issuer-state round-trip;
 - independent presentation-schema reconstruction;
-- serialization tampering.
+- serialization tampering;
+- malformed, truncated, random range-proof, and oversized payloads reject without uncaught panic or process termination;
+- a valid proof still verifies after each hostile decode attempt.
 
 ## Integration tests
 
@@ -836,7 +845,8 @@ The UI should display high-level reason codes rather than raw cryptographic exce
 - wrong DID relationship;
 - fake definition signed by wrong key;
 - altered vault ciphertext;
-- concurrent duplicate submissions.
+- concurrent duplicate submissions;
+- presentation length-limit bypass attempts and malformed-proof panic containment.
 
 ---
 
@@ -975,7 +985,9 @@ Create a report table like:
 
 ## Milestone 0 — Iteration-4 crypto validation
 
-**Deliverable:** exact PoC output and lockfile.
+**Status:** COMPLETE — PASSED on 2026-08-19.
+
+**Archived deliverable:** exact PoC source, output, environment capture, hashes, and lockfile.
 
 Acceptance:
 
@@ -1241,9 +1253,9 @@ The contribution is the bounded system architecture and its evaluated combinatio
 
 # 34. Freeze Rules
 
-The architecture is considered frozen after Iteration-4 unless one of these occurs:
+The architecture is frozen after the successful Iteration-4 result unless one of these occurs:
 
-1. the exact compound PoC cannot be constructed with the pinned backend;
+1. a regression shows that the exact archived compound PoC no longer works under the pinned dependency snapshot;
 2. a security test demonstrates that the request context is not cryptographically bound as specified;
 3. the backend serialization cannot safely round-trip the required public/credential objects;
 4. a new requirement is imposed by the academic supervisor that changes the research problem.
@@ -1254,10 +1266,21 @@ Normal implementation inconvenience is not a reason to redesign the architecture
 
 # 35. Immediate Next Actions
 
-1. Run the Iteration-4 PoC on the target Arch Linux machine.
-2. Preserve `results/iteration4-output.txt` and Cargo.lock.
-3. Insert the measured proof-generation, verification, and proof-size values into the technical-spec validation appendix.
-4. Create the final project Rust workspace.
-5. Copy the tested statement-building logic into `crypto-adapter` rather than rewriting it from memory.
-6. Begin Milestone 1 only after the PoC gate is green.
+1. Begin Production Milestone 1 by creating the final Cargo workspace and its initial `domain-model`, `credential-profiles`, and `crypto-adapter` crates.
+2. Keep the archived Iteration-4 PoC, validated `Cargo.lock`, output, and hashes read-only; use `--locked` for reproduction.
+3. Encode the exact credential-profile claim indexes and fixed statement/generator identifiers as named protocol constants.
+4. Extract the tested statement-building and serialization behavior into `crypto-adapter`; do not rewrite the relation from memory.
+5. Implement the bounded panic-safe presentation-decoding boundary before exposing verifier deserialization to HTTP input.
+6. Implement issuer bootstrap persistence as versioned JSON plaintext protected by authenticated encryption at rest.
+7. Use RED/GREEN slices for each new production behavior; the archived PoC is evidence and is not rewritten as the production module.
 
+---
+
+# Appendix A. Post-Iteration-4 Implementation Contract
+
+- Iteration 4 is complete and shall not be presented as pending work.
+- The exact proof relation, claim ordering, statement identifiers, verifier-request binding, DID authentication versus trust separation, and revocation boundary remain normative.
+- Only `crypto-adapter` may depend directly on `credx`, `blsful`, or `bulletproofs-bls`.
+- Blind issuance must use `Issuer::blind_sign_credential()` and must not directly call `BlindCredentialRequest::verify()`.
+- Presentation transport remains Serde BARE; issuer secret-state persistence is versioned Serde JSON plaintext under encryption at rest.
+- Every untrusted decode path has explicit size limits and converts malformed-input panics into process-safe rejection.
