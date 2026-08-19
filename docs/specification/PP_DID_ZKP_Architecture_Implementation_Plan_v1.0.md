@@ -1,0 +1,1263 @@
+# Privacy-Preserving DID Verification Framework Using ZKP
+## Frozen Architecture and Implementation Plan v1.0
+
+**Freeze date:** 2026-08-10  
+**Companion document:** `PP_DID_ZKP_Technical_Specification_v1.0.md`
+
+---
+
+# 1. Architectural Goal
+
+Build a bounded, testable system in which two independent issuers create privacy-native credentials, a holder keeps those credentials locally, and a verifier requests one compound proof that establishes issuer-authenticated credential possession, hidden policy satisfaction, hidden cross-credential holder binding, temporal validity, and exact request/session binding without receiving the complete credentials.
+
+The architecture is deliberately modular so that the evolving anonymous-credential library is an implementation detail behind one adapter rather than the architecture itself.
+
+---
+
+# 2. System Context
+
+```mermaid
+flowchart LR
+    U[University Issuer]
+    E[Employer Issuer]
+    UDID[University DID Document]
+    EDID[Employer DID Document]
+    VDID[Verifier DID Document]
+    W[Holder Wallet\nTauri + React + Rust]
+    V[Verifier Service]
+    TR[Verifier Trust Registry]
+    DB[(Verifier Request DB)]
+
+    U -->|signed credential definition| UDID
+    E -->|signed credential definition| EDID
+
+    U -->|blind BBS issuance| W
+    E -->|blind BBS issuance| W
+
+    V -->|signed VerificationRequestV1| W
+    W -->|compound ZK presentation| V
+
+    UDID -->|resolve issuer assertion key| V
+    EDID -->|resolve issuer assertion key| V
+    VDID -->|resolve verifier authentication key| W
+
+    TR --> V
+    DB --> V
+```
+
+---
+
+# 3. Four Architectural Planes
+
+## 3.1 Identity and trust plane
+
+Responsibilities:
+
+- DID resolution;
+- issuer-definition signature authentication;
+- verifier-request signature authentication;
+- contextual issuer trust;
+- credential-definition versioning.
+
+This plane answers **who controls the keys and whether the verifier accepts them**.
+
+## 3.2 Credential plane
+
+Responsibilities:
+
+- issuer bootstrap;
+- credential schemas;
+- blind holder secret;
+- credential issuance;
+- wallet storage.
+
+This plane creates long-lived holder credentials.
+
+## 3.3 Presentation plane
+
+Responsibilities:
+
+- high-level verification request;
+- deterministic statement compilation;
+- user consent;
+- local proof creation;
+- serialized presentation transport.
+
+This plane creates ephemeral proof artifacts.
+
+## 3.4 Decision plane
+
+Responsibilities:
+
+- replay/freshness;
+- DID and definition checks;
+- trust checks;
+- composite proof verification;
+- status evaluation;
+- atomic request consume;
+- structured result.
+
+This plane produces the application decision without collapsing distinct checks into one `valid` boolean.
+
+---
+
+# 4. Component Architecture
+
+```mermaid
+flowchart TB
+    subgraph IssuerA[University Issuer Process]
+        UAPI[Axum API]
+        UDATA[Synthetic Subject Dataset]
+        UCORE[Issuer Core]
+        USTATE[(Persistent Issuer State)]
+        UDEF[IssuerCredentialDefinitionV1]
+        UAPI --> UCORE
+        UDATA --> UCORE
+        USTATE <--> UCORE
+        UCORE --> UDEF
+    end
+
+    subgraph IssuerB[Employer Issuer Process]
+        EAPI[Axum API]
+        EDATA[Synthetic Subject Dataset]
+        ECORE[Issuer Core]
+        ESTATE[(Persistent Issuer State)]
+        EDEF[IssuerCredentialDefinitionV1]
+        EAPI --> ECORE
+        EDATA --> ECORE
+        ESTATE <--> ECORE
+        ECORE --> EDEF
+    end
+
+    subgraph WalletApp[Holder Desktop Wallet]
+        UI[React/TypeScript UI]
+        TCMD[Tauri Commands]
+        WC[Wallet Core]
+        CRYPTO[Crypto Adapter]
+        VAULT[Encrypted Vault]
+        DRESW[DID Resolver]
+        UI --> TCMD --> WC
+        WC --> CRYPTO
+        WC --> VAULT
+        WC --> DRESW
+    end
+
+    subgraph VerifierProc[Verifier Process]
+        VAPI[Axum API]
+        VC[Verifier Core]
+        COMP[Policy -> Statement Compiler]
+        DRESV[DID Resolver]
+        TRUST[Trust Policy]
+        VDB[(SQLite Request State)]
+        VCRYPTO[Crypto Adapter]
+        VAPI --> VC
+        VC --> COMP
+        VC --> DRESV
+        VC --> TRUST
+        VC --> VDB
+        VC --> VCRYPTO
+    end
+
+    UAPI --> WalletApp
+    EAPI --> WalletApp
+    VerifierProc --> WalletApp
+    WalletApp --> VerifierProc
+```
+
+---
+
+# 5. Rust Workspace
+
+```text
+pp-did-zkp/
+├── Cargo.toml
+├── Cargo.lock
+├── rust-toolchain.toml
+│
+├── crates/
+│   ├── domain-model/
+│   │   ├── credential_profiles.rs
+│   │   ├── verification_request.rs
+│   │   ├── issuer_definition.rs
+│   │   ├── verification_result.rs
+│   │   └── errors.rs
+│   │
+│   ├── protocol/
+│   │   ├── canonicalization.rs
+│   │   ├── request_digest.rs
+│   │   ├── domain_separation.rs
+│   │   └── wire.rs
+│   │
+│   ├── crypto-adapter/
+│   │   ├── issuer.rs
+│   │   ├── blind_issuance.rs
+│   │   ├── statement_compiler.rs
+│   │   ├── presentation.rs
+│   │   ├── serialization.rs
+│   │   └── backend_invariants.rs
+│   │
+│   ├── did-resolver/
+│   │   ├── model.rs
+│   │   ├── did_web.rs
+│   │   ├── did_key.rs
+│   │   └── key_validation.rs
+│   │
+│   ├── issuer-definition/
+│   │   ├── definition.rs
+│   │   ├── signing.rs
+│   │   └── verification.rs
+│   │
+│   ├── trust-policy/
+│   │   ├── registry.rs
+│   │   └── evaluator.rs
+│   │
+│   ├── wallet-core/
+│   │   ├── vault.rs
+│   │   ├── kdf.rs
+│   │   ├── record_crypto.rs
+│   │   ├── credential_store.rs
+│   │   ├── consent.rs
+│   │   └── wallet_identity.rs
+│   │
+│   ├── verifier-core/
+│   │   ├── requests.rs
+│   │   ├── verifier_signature.rs
+│   │   ├── verification_pipeline.rs
+│   │   ├── replay.rs
+│   │   └── result.rs
+│   │
+│   └── benchmark-core/
+│       ├── metrics.rs
+│       ├── baselines.rs
+│       └── environment.rs
+│
+├── apps/
+│   ├── university-issuer/
+│   ├── employer-issuer/
+│   ├── verifier-service/
+│   └── holder-wallet/
+│       ├── src-tauri/
+│       └── frontend/
+│
+├── fixtures/
+│   ├── university-subjects.json
+│   ├── employer-subjects.json
+│   ├── policies/
+│   ├── did-documents/
+│   └── invalid-cases/
+│
+├── tests/
+│   ├── integration/
+│   ├── adversarial/
+│   └── replay/
+│
+├── benches/
+│   ├── crypto/
+│   ├── end-to-end/
+│   └── baselines/
+│
+└── docs/
+    ├── technical-spec.md
+    ├── threat-model.md
+    ├── benchmark-methodology.md
+    └── adr/
+```
+
+---
+
+# 6. Dependency Rules
+
+The dependency graph is intentionally one-directional.
+
+```mermaid
+flowchart LR
+    DM[domain-model]
+    P[protocol]
+    CA[crypto-adapter]
+    DR[did-resolver]
+    ID[issuer-definition]
+    TP[trust-policy]
+    WC[wallet-core]
+    VC[verifier-core]
+    APPS[apps]
+
+    P --> DM
+    CA --> DM
+    CA --> P
+    DR --> DM
+    ID --> DM
+    ID --> P
+    ID --> DR
+    TP --> DM
+    WC --> DM
+    WC --> P
+    WC --> CA
+    WC --> DR
+    WC --> ID
+    VC --> DM
+    VC --> P
+    VC --> CA
+    VC --> DR
+    VC --> ID
+    VC --> TP
+    APPS --> WC
+    APPS --> VC
+```
+
+Rules:
+
+1. only `crypto-adapter` imports `credx`;
+2. domain objects never depend on Tauri/Axum;
+3. HTTP request DTOs are converted to domain types at service edges;
+4. SQLite types never leak into domain interfaces;
+5. DID resolver does not make trust decisions;
+6. trust policy never verifies BBS proofs;
+7. UI never receives secret-bearing backend types.
+
+---
+
+# 7. Iteration-4 Gate — Do This First
+
+Do not start Tauri, Axum, DID hosting, or database work until the cryptographic gate passes.
+
+Use the supplied project:
+
+`ppdidzkp_iteration4_poc`
+
+## 7.1 Arch Linux environment
+
+```bash
+sudo pacman -Syu --needed base-devel git rustup
+rustup toolchain install 1.95.0
+rustup component add rustfmt clippy --toolchain 1.95.0
+```
+
+Then:
+
+```bash
+cd ppdidzkp_iteration4_poc
+cargo generate-lockfile
+./run.sh
+```
+
+## 7.2 Gate acceptance
+
+Mandatory final line:
+
+```text
+ALL ITERATION-4 POC CHECKS PASSED
+```
+
+Archive:
+
+- output log;
+- Cargo.lock;
+- `rustc -Vv`;
+- proof size;
+- prove median/p95;
+- verify median/p95;
+- environment information.
+
+## 7.3 Failure policy
+
+If the failure is a compiler/API issue that does not invalidate a primitive, fix only the PoC/adapter.
+
+If different schemas cannot participate in the equality relation, or the six simultaneous range predicates cannot be composed, reopen the architecture before continuing.
+
+Do not hide or work around a failed security property in application code.
+
+---
+
+# 8. Credential-Definition Bootstrap
+
+## 8.1 University
+
+One-time command concept:
+
+```text
+university-issuer bootstrap
+  --did did:web:<university-host>
+  --profile EducationCredentialV1
+```
+
+Creates:
+
+- exact credential schema;
+- BBS issuer secret state;
+- frozen initial `IssuerPublic<BbsScheme>`;
+- `IssuerCredentialDefinitionV1` body;
+- definition digest;
+- Ed25519 definition signature.
+
+Persist:
+
+```text
+data/university/
+  issuer-state.enc
+  issuer-definition.json
+  issuer-definition.sig.json
+```
+
+## 8.2 Employer
+
+Same flow with `EmploymentIncomeCredentialV1`.
+
+## 8.3 Invariant
+
+Never call `Issuer::new` on ordinary application startup.
+
+Service startup is:
+
+```text
+read config
+ -> unlock/load issuer state
+ -> load frozen definition
+ -> verify internal consistency
+ -> start HTTP listener
+```
+
+---
+
+# 9. DID Setup
+
+## 9.1 Final demonstration
+
+Create three DIDs:
+
+- university issuer;
+- employer issuer;
+- verifier.
+
+Recommended final demonstration form:
+
+```text
+did:web:<HTTPS-host>
+```
+
+Each issuer DID document contains an Ed25519 JWK referenced by `assertionMethod`.
+
+The verifier DID document contains an Ed25519 JWK referenced by `authentication`.
+
+## 9.2 Development/tests
+
+Use fixture DID documents and `did:key` to eliminate network dependence from cryptographic unit/integration tests.
+
+DID resolution network performance is benchmarked separately from proof verification.
+
+---
+
+# 10. University Issuance Sequence
+
+```mermaid
+sequenceDiagram
+    participant H as Holder Wallet
+    participant U as University Issuer
+    participant D as DID/Definition Hosting
+
+    H->>D: Resolve university DID + credential definition
+    D-->>H: DID doc + signed IssuerCredentialDefinitionV1
+    H->>H: Verify assertionMethod signature and definition digest
+    H->>U: Start simulated authenticated issuance session
+    U-->>H: Short-lived issuance_session_id
+    H->>H: Load/generate holder_link_secret
+    H->>H: Create BlindCredentialRequest(link_secret)
+    H->>U: issuance_session_id + blind request
+    U->>U: Verify session and blind request
+    U->>U: Load authoritative education claims
+    U->>U: Generate hidden revocation_id
+    U->>U: Blind-sign credential
+    U-->>H: BlindCredentialBundle
+    H->>H: Unblind credential
+    H->>H: Encrypt and store credential + definition digest
+```
+
+Employer issuance is structurally identical, but uses an independent issuer, schema, signing key, and internal subject record.
+
+---
+
+# 11. Verification Request Sequence
+
+```mermaid
+sequenceDiagram
+    participant RP as Relying Party / Demo UI
+    participant V as Verifier
+    participant W as Wallet
+    participant VD as Verifier DID Hosting
+
+    RP->>V: Request policy employment-eligibility-v1
+    V->>V: Generate request_id + 32-byte nonce
+    V->>V: Set verifier/audience/day/expiry/policy
+    V->>V: JCS + SHA-256 request_digest
+    V->>V: Persist request as ISSUED
+    V->>V: Sign digest with verifier authentication key
+    V-->>W: VerifierRequestEnvelopeV1
+    W->>VD: Resolve verifier DID
+    VD-->>W: DID document
+    W->>W: Verify authentication relationship + signature
+    W->>W: Display requested predicates/disclosures
+    W->>W: User consent
+```
+
+---
+
+# 12. Proof Creation Sequence
+
+```mermaid
+sequenceDiagram
+    participant W as Wallet Core
+    participant VLT as Encrypted Vault
+    participant C as Crypto Adapter
+
+    W->>VLT: Load education + employment credentials
+    VLT-->>W: Decrypted records in Rust memory
+    W->>W: Select credentials matching trusted definition digests
+    W->>C: request + credentials + frozen issuer definitions
+    C->>C: Rebuild deterministic PresentationSchema
+    C->>C: Add 2 SignatureStatements
+    C->>C: Add EqualityStatement(link_secret indexes)
+    C->>C: Add 6 Commitment/Range pairs
+    C->>C: Schema ID = request digest
+    C->>C: Decode 32-byte nonce
+    C->>C: Presentation::create
+    C-->>W: BARE presentation bytes
+    W->>W: Base64url/binary envelope
+```
+
+No proving RPC is sent to an external server.
+
+---
+
+# 13. Verification Sequence
+
+```mermaid
+sequenceDiagram
+    participant W as Wallet
+    participant V as Verifier Core
+    participant DB as Request DB
+    participant D as DID Resolver
+    participant T as Trust Registry
+    participant C as Crypto Adapter
+
+    W->>V: request_id + presentation
+    V->>DB: Load stored request
+    DB-->>V: ISSUED request
+    V->>V: Check expiry + canonical digest
+    V->>D: Resolve issuer DIDs
+    D-->>V: DID documents
+    V->>V: Authenticate issuer definitions
+    V->>T: Check definitions trusted for profiles
+    T-->>V: Trust decisions
+    V->>C: Trusted definitions + stored request + presentation
+    C->>C: Rebuild presentation schema
+    C->>C: Presentation::verify
+    C-->>V: Crypto result
+    V->>DB: Atomic ISSUED -> CONSUMED
+    DB-->>V: affected_rows = 1
+    V-->>W: Structured verification result
+```
+
+---
+
+# 14. Replay State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> ISSUED: request created
+    ISSUED --> CONSUMED: valid proof + atomic consume
+    ISSUED --> EXPIRED: expiry reached
+    CONSUMED --> [*]
+    EXPIRED --> [*]
+```
+
+Invalid proof attempts do not transition state.
+
+A scheduled cleanup may delete expired rows after the benchmark/audit retention period.
+
+---
+
+# 15. Policy Compiler
+
+One module transforms `VerificationRequestV1.policy` into backend statements.
+
+The compiler has no free-form expression language in v1.
+
+Supported operations are explicitly enumerated:
+
+```text
+EDUCATION_LEVEL_BETWEEN
+ANNUAL_INCOME_AT_LEAST
+SAME_HOLDER_BINDING
+CREDENTIAL_VALID_ON_DAY
+DISCLOSE_DEGREE_NAME      # optional demo mode
+```
+
+This avoids parsing an unnecessary general policy DSL.
+
+## 15.1 Main policy
+
+```text
+education credential definition in trusted accepted set
+employment credential definition in trusted accepted set
+6 <= isced_level <= 8
+annual_income_inr >= 800000
+same hidden holder link secret
+education valid on verifier day
+employment valid on verifier day
+no raw credential disclosure
+```
+
+Income threshold remains request-configurable.
+
+---
+
+# 16. Statement Compiler Constants
+
+Store protocol constants in one file and test them.
+
+```text
+SIG_EDU = sig.education
+SIG_EMP = sig.employment
+EQ_LINK = eq.holder_link_secret
+```
+
+Commitment/range IDs and generator-domain strings must exactly match the technical specification.
+
+Add snapshot tests that serialize the generated presentation schema for a known request and compare its digest to a checked-in golden value. A change to that golden value requires an explicit architecture decision record.
+
+---
+
+# 17. Wallet Vault Build Plan
+
+## Step 1 — vault creation
+
+- user selects password;
+- generate 16-byte KDF salt;
+- derive 32-byte key using Argon2id 64 MiB/t=3/p=4;
+- generate encrypted key-check record;
+- initialize SQLite schema.
+
+## Step 2 — encrypted record layer
+
+Every encrypted record:
+
+```text
+record_id: random UUID
+record_type: enum
+record_version: integer
+nonce: 24 random bytes
+ciphertext: XChaCha20-Poly1305 output
+AAD: record_type || record_id || record_version
+```
+
+## Step 3 — stored objects
+
+Encrypted:
+
+- holder link secret;
+- education credential;
+- employment credential;
+- private wallet settings if sensitive.
+
+Public/cacheable:
+
+- DID docs;
+- issuer definitions;
+- policy templates.
+
+## Step 4 — UI boundary
+
+Tauri commands:
+
+```text
+create_vault
+unlock_vault
+lock_vault
+list_credential_summaries
+start_issuance
+complete_issuance
+inspect_verification_request
+approve_and_create_presentation
+```
+
+Do not expose a generic `read_vault_record` command to frontend code.
+
+---
+
+# 18. Verifier Database Build Plan
+
+Tables:
+
+```sql
+CREATE TABLE verification_requests (
+    request_id TEXT PRIMARY KEY,
+    canonical_request_json BLOB NOT NULL,
+    request_digest BLOB NOT NULL,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    consumed_at INTEGER
+);
+
+CREATE TABLE trusted_issuer_definitions (
+    issuer_did TEXT NOT NULL,
+    credential_profile TEXT NOT NULL,
+    profile_version INTEGER NOT NULL,
+    definition_digest TEXT NOT NULL,
+    verification_method_id TEXT NOT NULL,
+    trust_status TEXT NOT NULL,
+    trust_valid_from INTEGER NOT NULL,
+    trust_valid_until INTEGER,
+    PRIMARY KEY (credential_profile, definition_digest)
+);
+
+CREATE TABLE verification_audit (
+    audit_id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL,
+    completed_at INTEGER NOT NULL,
+    overall INTEGER NOT NULL,
+    reason_codes_json TEXT NOT NULL,
+    latency_us INTEGER NOT NULL
+);
+```
+
+SQLite transactions are required for the atomic consume operation.
+
+---
+
+# 19. Issuer Data Fixtures
+
+Keep issuer source data separate so the holder never chooses authoritative claims.
+
+Example university fixture:
+
+```json
+{
+  "local_subject_ref": "uni-001",
+  "degree_name": "B.Tech",
+  "field_of_study": "Computer Engineering",
+  "isced_level": 6,
+  "graduation_day": 20300,
+  "valid_from_day": 20454,
+  "valid_until_day": 20818
+}
+```
+
+Employer fixture:
+
+```json
+{
+  "local_subject_ref": "emp-A17",
+  "annual_income_inr": 1200000,
+  "employment_start_day": 20500,
+  "valid_from_day": 20454,
+  "valid_until_day": 20818
+}
+```
+
+The two local subject references deliberately differ.
+
+Do not add a hidden common Aadhaar/PAN-like identifier merely to simplify the demo.
+
+---
+
+# 20. Main Demo Story
+
+The demo should be understandable in a few minutes.
+
+1. Open holder wallet.
+2. Show no credentials initially.
+3. Obtain university credential through blind issuance.
+4. Obtain employer credential through blind issuance.
+5. Show only safe credential summaries in wallet.
+6. Verifier creates request: Bachelor's-equivalent or above, income at least ₹800,000/year, both current, same hidden holder.
+7. Wallet resolves and authenticates verifier request.
+8. Consent screen explicitly says what will and will not be revealed.
+9. Holder approves.
+10. Local proof-generation timing is shown.
+11. Verifier receives one presentation, not two credentials.
+12. Verifier shows structured result.
+13. Show hidden-value panel confirming verifier does not receive exact income/link secret/raw credential.
+14. Replay the same accepted proof and show rejection.
+15. Change the requested threshold and show old proof fails.
+16. Optional: disclose `degree_name` to demonstrate selective disclosure separately from predicate proof.
+
+---
+
+# 21. Required Negative-Demo Cases
+
+Keep a deterministic demo mode for at least these failures:
+
+- low income;
+- ISCED level 5;
+- mismatched link secrets;
+- expired education credential;
+- untrusted university definition;
+- replayed proof;
+- changed audience or threshold.
+
+The UI should display high-level reason codes rather than raw cryptographic exceptions.
+
+---
+
+# 22. Testing Pyramid
+
+## Unit tests
+
+- JCS/digest deterministic vectors;
+- epoch-day conversion;
+- fixed claim indexes;
+- generator-domain strings;
+- DID JWK parsing;
+- trust-policy matching;
+- vault AEAD failure cases;
+- request state transitions.
+
+## Crypto adapter tests
+
+- Iteration-4 matrix;
+- issuer public JSON round-trip;
+- issuer state round-trip;
+- independent presentation-schema reconstruction;
+- serialization tampering.
+
+## Integration tests
+
+- university issuance -> wallet;
+- employer issuance -> wallet;
+- wallet -> verifier proof;
+- DID resolver + definition authentication;
+- trust rejection;
+- replay.
+
+## Adversarial tests
+
+- every request-field mutation;
+- malformed DID document;
+- wrong DID relationship;
+- fake definition signed by wrong key;
+- altered vault ciphertext;
+- concurrent duplicate submissions.
+
+---
+
+# 23. Benchmark Architecture
+
+Benchmarks are separate from interactive UI.
+
+```mermaid
+flowchart LR
+    FIX[Deterministic fixtures]
+    BM[Benchmark Runner]
+    CR[Crypto Adapter]
+    E2E[In-process E2E Harness]
+    OUT[CSV/JSON Results]
+
+    FIX --> BM
+    BM --> CR
+    BM --> E2E
+    CR --> OUT
+    E2E --> OUT
+```
+
+The benchmark runner writes machine-readable results first. Plots/tables are generated later from stored raw data so benchmark execution is never coupled to presentation/report formatting.
+
+---
+
+# 24. Benchmark Scenarios
+
+## B0 — full disclosure
+
+Transfer full credential payloads and validate signatures/policy directly.
+
+## B1 — education proof only
+
+One signature proof + ISCED + education validity.
+
+## B2 — employment proof only
+
+One signature proof + income + employment validity.
+
+## B3 — two independent proofs
+
+B1 + B2 separately.
+
+## B4 — compound without equality
+
+Two credentials and all ranges in one presentation, no link equality.
+
+## B5 — final compound
+
+Two credentials + equality + all ranges.
+
+## B6 — final compound + optional disclosed degree
+
+Measure selective-disclosure delta.
+
+## B7 — stretch revocation
+
+Final compound + non-revocation proof if implemented.
+
+This progression isolates the cost of each feature.
+
+---
+
+# 25. Metrics File Format
+
+Each run row should include:
+
+```text
+run_id
+scenario
+iteration
+rust_version
+project_git_sha
+credx_revision
+cpu_model
+prove_us
+verify_us
+wire_bytes
+peak_rss_kib
+issuer_resolution_us
+wallet_decrypt_us
+end_to_end_us
+success
+```
+
+Store as CSV plus a JSON environment manifest.
+
+---
+
+# 26. Privacy Disclosure Matrix
+
+Create a report table like:
+
+| Data | Full disclosure | Final compound proof |
+|---|---|---|
+| University issuer | visible | visible |
+| Employer issuer | visible | visible |
+| Exact degree | visible | hidden by default |
+| Education threshold result | derivable | visible result |
+| Field of study | visible | hidden |
+| Exact income | visible | hidden |
+| Income threshold result | derivable | visible result |
+| Link secret | potentially exposed if naïvely transferred | hidden |
+| Employment start | visible | hidden |
+| Validity dates | visible | hidden values; validity proven |
+| Revocation ID | visible in raw credential | hidden |
+| Raw credentials | transferred | not transferred |
+
+---
+
+# 27. Security Review Checklist Before Final Demo
+
+- [ ] No holder secret in logs.
+- [ ] No exact income in verifier logs.
+- [ ] No raw credentials sent in proof flow.
+- [ ] `Issuer::new` absent from normal server startup path.
+- [ ] Frozen public definition is not replaced after issuance.
+- [ ] Verifier uses trusted definition, not holder-supplied parameters.
+- [ ] All presentation statement IDs deterministic.
+- [ ] All range generators deterministic.
+- [ ] 32-byte nonce generated with CSPRNG.
+- [ ] Request digest recomputed from stored request.
+- [ ] Audience included in request digest.
+- [ ] Verification day included in request digest.
+- [ ] Trust status checked separately from crypto result.
+- [ ] Request consume is atomic.
+- [ ] `revocation_status` says `NOT_CHECKED` unless implemented.
+- [ ] Wallet is locked before screenshots/recording unrelated to demo.
+- [ ] DID resolver rejects unexpected relationship/key usage.
+- [ ] Dependency lockfiles committed.
+
+---
+
+# 28. Implementation Milestones
+
+## Milestone 0 — Iteration-4 crypto validation
+
+**Deliverable:** exact PoC output and lockfile.
+
+Acceptance:
+
+- all PoC checks pass;
+- proof size/timings recorded;
+- no fundamental backend blocker.
+
+## Milestone 1 — Domain + protocol foundation
+
+Build:
+
+- workspace;
+- domain model;
+- credential profile constants;
+- request model;
+- JCS/digest;
+- statement compiler extracted from PoC;
+- test vectors.
+
+Acceptance:
+
+- deterministic schema reconstruction test passes across two independently created objects/processes.
+
+## Milestone 2 — Issuer definition + DID identity
+
+Build:
+
+- Ed25519 key handling;
+- DID JWK model;
+- did:web resolver;
+- signed issuer definitions;
+- definition digest;
+- trust registry.
+
+Acceptance:
+
+- valid definition accepted;
+- wrong DID/key/relationship/digest rejected.
+
+## Milestone 3 — University and employer issuance services
+
+Build:
+
+- one-time bootstrap;
+- state persistence;
+- synthetic subject DB;
+- issuance sessions;
+- blind issuance endpoints.
+
+Acceptance:
+
+- wallet-side CLI test obtains both valid credentials;
+- holder cannot select authoritative income/degree values.
+
+## Milestone 4 — Encrypted wallet core
+
+Build:
+
+- SQLite;
+- Argon2id vault;
+- XChaCha record encryption;
+- link-secret management;
+- credential store.
+
+Acceptance:
+
+- wrong password fails;
+- tampered record fails;
+- restart persistence works;
+- no plaintext credentials in SQLite inspection.
+
+## Milestone 5 — Verifier core
+
+Build:
+
+- request creation;
+- request signing;
+- SQLite state;
+- verification pipeline;
+- atomic consume;
+- structured result.
+
+Acceptance:
+
+- headless end-to-end valid flow passes;
+- replay and mutated-request tests pass.
+
+## Milestone 6 — Tauri holder UI
+
+Build:
+
+- vault create/unlock;
+- credential summaries;
+- issuance screens;
+- verifier request inspection;
+- consent;
+- proof generation status/result.
+
+Acceptance:
+
+- frontend has no direct access to raw secret key material;
+- complete human demo works without command-line intervention except starting services.
+
+## Milestone 7 — Adversarial suite
+
+Build all mandatory negative cases and concurrency replay test.
+
+Acceptance:
+
+- entire security test matrix green;
+- reason codes correct.
+
+## Milestone 8 — Benchmark + baselines
+
+Build automated scenarios B0-B6 and optional B7.
+
+Acceptance:
+
+- machine-readable raw results;
+- reproducible environment manifest;
+- no benchmark target invented before measurement.
+
+## Milestone 9 — Revocation stretch
+
+Only start when all core gates are green.
+
+Acceptance if implemented:
+
+- active credential non-revocation succeeds;
+- revoked credential fails;
+- authenticated dynamic revocation state;
+- overhead benchmarked separately.
+
+## Milestone 10 — Final documentation/paper/demo
+
+Update:
+
+- technical spec implementation-status appendix;
+- architecture diagrams;
+- evaluation tables;
+- threat model;
+- literature comparison;
+- project contribution;
+- demo script.
+
+---
+
+# 29. Suggested Build Order Inside Each Milestone
+
+Use vertical slices rather than building entire UIs before security logic.
+
+Recommended pattern:
+
+```text
+domain type
+ -> pure unit test
+ -> adapter/service implementation
+ -> integration test
+ -> negative test
+ -> UI exposure last
+```
+
+For cryptographic behavior, always establish a failing negative test before calling a feature complete.
+
+---
+
+# 30. Architecture Decision Records
+
+Create `docs/adr/` and record any future change that touches:
+
+- credential claim ordering;
+- cryptographic backend revision;
+- domain-separation strings;
+- request digest fields;
+- statement IDs;
+- trust semantics;
+- DID method;
+- revocation behavior;
+- wallet KDF parameters;
+- proof serialization.
+
+Suggested ADR format:
+
+```text
+Status
+Context
+Decision
+Alternatives considered
+Security impact
+Compatibility impact
+Required migration/tests
+```
+
+Do not change a frozen protocol value only because a library API becomes inconvenient.
+
+---
+
+# 31. Deployment Topology for Final Demo
+
+```mermaid
+flowchart LR
+    subgraph Laptop[Demo Machine]
+        W[Holder Wallet]
+        U[University Issuer :8101]
+        E[Employer Issuer :8102]
+        V[Verifier :8200]
+    end
+
+    HTTPS[HTTPS DID/Definition Hosting]
+
+    W <-->|HTTP/HTTPS demo APIs| U
+    W <-->|HTTP/HTTPS demo APIs| E
+    W <-->|HTTP/HTTPS verification| V
+
+    U -. publish .-> HTTPS
+    E -. publish .-> HTTPS
+    V -. publish .-> HTTPS
+
+    W -->|resolve verifier DID| HTTPS
+    V -->|resolve issuer DIDs| HTTPS
+```
+
+For local development, fixture resolution may replace external HTTPS. The final standards-oriented demo should resolve at least one real `did:web` over HTTPS if practical.
+
+---
+
+# 32. Demo Resilience Plan
+
+Because final presentations should not depend entirely on network availability:
+
+- cache authenticated DID docs/definitions with displayed cache age;
+- keep a deterministic offline fixture mode clearly marked as demo/test mode;
+- record benchmark results before presentation day;
+- preserve a successful proof trace without secret data;
+- retain negative-test output;
+- never silently fall back from a failed live DID trust check to fixture trust in production/demo-normal mode.
+
+---
+
+# 33. Panel-Question Architecture Answers
+
+## “Why not blockchain?”
+
+The verification problem is solved by signed credentials, DIDs, explicit trust, and local ZK presentations. Putting proof generation or verification on-chain would add public metadata, cost, and complexity without being required for the research objective.
+
+## “Is DID enough to trust a university?”
+
+No. DID resolution authenticates key control. The verifier's contextual trust registry separately decides which credential-definition digest is accepted for an education profile.
+
+## “How do you know both credentials are for the same person?”
+
+Each supported issuer authenticates the holder during issuance and blindly signs the same wallet-generated hidden link secret. The compound presentation proves equality of that hidden secret across the two authentic credentials. The system calls this same-subject binding under the trusted-issuance assumption; it does not claim biometric human binding.
+
+## “Why use AnonCreds if it already solves ZKP?”
+
+AnonCreds provides cryptographic building blocks. The project defines the DID-authenticated credential-definition layer, contextual trust model, concrete profiles, request-to-statement compiler, verifier/session binding, replay lifecycle, encrypted wallet, structured decision semantics, threat model, adversarial suite, and comparative evaluation. The upstream project still tracks higher-level W3C mapping and presentation-request format as open work.
+
+## “What is actually new?”
+
+The contribution is the bounded system architecture and its evaluated combination of multi-issuer trust, hidden holder binding, compound predicates, deterministic session binding, and privacy-preserving end-to-end verification, not a new signature equation.
+
+---
+
+# 34. Freeze Rules
+
+The architecture is considered frozen after Iteration-4 unless one of these occurs:
+
+1. the exact compound PoC cannot be constructed with the pinned backend;
+2. a security test demonstrates that the request context is not cryptographically bound as specified;
+3. the backend serialization cannot safely round-trip the required public/credential objects;
+4. a new requirement is imposed by the academic supervisor that changes the research problem.
+
+Normal implementation inconvenience is not a reason to redesign the architecture.
+
+---
+
+# 35. Immediate Next Actions
+
+1. Run the Iteration-4 PoC on the target Arch Linux machine.
+2. Preserve `results/iteration4-output.txt` and Cargo.lock.
+3. Insert the measured proof-generation, verification, and proof-size values into the technical-spec validation appendix.
+4. Create the final project Rust workspace.
+5. Copy the tested statement-building logic into `crypto-adapter` rather than rewriting it from memory.
+6. Begin Milestone 1 only after the PoC gate is green.
+
