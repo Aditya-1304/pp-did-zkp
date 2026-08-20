@@ -1,14 +1,19 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+#![forbid(unsafe_code)]
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+mod errors;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub mod identifiers;
+pub mod request_status;
+pub mod versions;
+
+pub use errors::{DomainModelError, DomainValueKind};
+
+pub use identifiers::{
+    Audience, CredentialProfileId, Did, PolicyId, ProofProfileId, RequestId, VerificationMethodId,
+};
+
+pub use request_status::RequestStatus;
+
+pub use versions::{
+    CredentialProfileVersion, IssuerDefinitionVersion, PolicyVersion, RequestVersion,
+};
