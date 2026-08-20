@@ -1,18 +1,33 @@
+//! backend independent domain types shared by the project
+//!
+//! this crate contains semantic values and state only. it must never depend on
+//! credx, axum, tauri, sqlite or network specific implementations.
+//!
+//! higher level crates add protocol validation, crypto behavior, did
+//! resolution, trust decisions and persistence around these values.
+
 #![forbid(unsafe_code)]
 
 mod errors;
 
 pub mod identifiers;
 pub mod request_status;
+pub mod verification_request;
 pub mod versions;
 
 pub use errors::{DomainModelError, DomainValueKind};
 
 pub use identifiers::{
-    Audience, CredentialProfileId, Did, PolicyId, ProofProfileId, RequestId, VerificationMethodId,
+    Audience, CredentialProfileId, Did, IssuerDefinitionDigest, PolicyId, ProofProfileId,
+    RequestId, RequestNonce, VerificationMethodId,
 };
 
 pub use request_status::RequestStatus;
+
+pub use verification_request::{
+    EducationPolicyV1, EmploymentPolicyV1, VerificationPolicyV1, VerificationRequestV1,
+    VerifierContextV1,
+};
 
 pub use versions::{
     CredentialProfileVersion, IssuerDefinitionVersion, PolicyVersion, RequestVersion,
