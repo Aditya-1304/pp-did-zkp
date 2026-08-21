@@ -41,6 +41,9 @@ pub enum CryptoAdapterError {
     #[error("issuer public json serialization failed")]
     IssuerPublicSerializationFailed,
 
+    #[error("compiled presentation schema serialization failed")]
+    CompiledSchemaSerializationFailed,
+
     #[error("duplicate statement id detected while compiling the presentation schema")]
     StatementIdCollision,
 

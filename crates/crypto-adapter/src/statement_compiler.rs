@@ -39,6 +39,8 @@ use crate::{
     },
 };
 
+use sha2::{Digest, Sha256};
+
 /// opaque compiled schema consumed later by presentation creation and verify.
 ///
 /// backend types stay inside this crate. the wallet and verifier can inspect
@@ -63,6 +65,22 @@ impl CompiledPresentationSchema {
     /// ordered statement ids for tests, diagnostics and safe logging.
     pub fn statement_ids(&self) -> Vec<String> {
         self.inner.statements.keys().cloned().collect()
+    }
+
+    /// returns a deterministic implementation fingerprint of the full compiled schema.
+    ///
+    /// this is deliberately not a protocol identifier. it exists so independent
+    /// holder/verifier processes can prove that the same request and issuer public
+    /// material reconstruct the same complete backend statement graph.
+    ///
+    /// the hash covers the serialized presentation schema, including its request
+    /// derived id, statement order, issuer public material, references, bounds and
+    /// commitment generators.
+    pub fn reconstruction_fingerprint(&self) -> Result<[u8; 32], CryptoAdapterError> {
+        let bytes = serde_json::to_vec(&self.inner)
+            .map_err(|_| CryptoAdapterError::CompiledSchemaSerializationFailed)?;
+
+        Ok(Sha256::digest(bytes).into())
     }
 }
 
@@ -666,5 +684,98 @@ mod tests {
         assert_eq!(first_range.lower, Some(800_000));
 
         assert_eq!(second_range.lower, Some(900_000));
+    }
+
+    #[test]
+    fn reconstruction_fingerprint_is_stable_for_identical_public_inputs() {
+        let (education_public, employment_public) = issuer_publics();
+
+        let education_json = education_public.to_json_vec().unwrap();
+
+        let employment_json = employment_public.to_json_vec().unwrap();
+
+        let request = sample_request();
+
+        let first_education = BbsIssuerPublic::from_json_slice(&education_json).unwrap();
+
+        let first_employment = BbsIssuerPublic::from_json_slice(&employment_json).unwrap();
+
+        let second_education = BbsIssuerPublic::from_json_slice(&education_json).unwrap();
+
+        let second_employment = BbsIssuerPublic::from_json_slice(&employment_json).unwrap();
+
+        let first =
+            compile_presentation_schema(&first_education, &first_employment, &request).unwrap();
+
+        let second =
+            compile_presentation_schema(&second_education, &second_employment, &request).unwrap();
+
+        assert_eq!(
+            first.reconstruction_fingerprint().unwrap(),
+            second.reconstruction_fingerprint().unwrap()
+        );
+    }
+
+    #[test]
+    fn request_context_mutation_changes_reconstruction_fingerprint() {
+        let (education_public, employment_public) = issuer_publics();
+
+        let request = sample_request();
+
+        let original =
+            compile_presentation_schema(&education_public, &employment_public, &request).unwrap();
+
+        let mut changed = request.clone();
+
+        changed.verifier.audience = Audience::new("https://different-verifier.example").unwrap();
+
+        let changed =
+            compile_presentation_schema(&education_public, &employment_public, &changed).unwrap();
+
+        assert_ne!(original.id(), changed.id());
+
+        assert_ne!(
+            original.reconstruction_fingerprint().unwrap(),
+            changed.reconstruction_fingerprint().unwrap()
+        );
+    }
+
+    #[test]
+    fn verification_day_is_compiled_into_all_four_validity_ranges() {
+        let (education_public, employment_public) = issuer_publics();
+
+        let mut request = sample_request();
+
+        request.verification_day = 21_000;
+
+        let compiled =
+            compile_presentation_schema(&education_public, &employment_public, &request).unwrap();
+
+        let expected = [
+            (RangeLogicalName::EducationValidFromDay, None, Some(21_000)),
+            (RangeLogicalName::EducationValidUntilDay, Some(21_000), None),
+            (RangeLogicalName::EmploymentValidFromDay, None, Some(21_000)),
+            (
+                RangeLogicalName::EmploymentValidUntilDay,
+                Some(21_000),
+                None,
+            ),
+        ];
+
+        for (name, expected_lower, expected_upper) in expected {
+            let statement = compiled
+                .inner
+                .statements
+                .get(name.range_statement_id())
+                .unwrap();
+
+            let Statements::Range(range) = statement else {
+                panic!("validity relation must remain a range statement");
+            };
+
+            assert_eq!(range.lower, expected_lower);
+
+            assert_eq!(range.upper, expected_upper);
+        }
     }
 }
