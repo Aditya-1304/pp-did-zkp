@@ -4,13 +4,13 @@
 //! strict so multiple textual encodings cannot represent the same security
 //! sensitive byte value.
 
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 
 use domain_model::{IssuerDefinitionDigest, RequestNonce};
 
 use crate::{
-    constants::{ISSUER_DEFINITION_DIGEST_BYTES, REQUEST_NONCE_BYTES},
     ProtocolError,
+    constants::{ISSUER_DEFINITION_DIGEST_BYTES, REQUEST_NONCE_BYTES},
 };
 
 /// encodes bytes using the one base64url form accepted by the protocol.

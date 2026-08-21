@@ -7,10 +7,10 @@
 use domain_model::{IssuerDefinitionDigest, VerificationRequestV1};
 
 use crate::{
-    canonicalization::validate_request_jcs_integers,
-    constants::{PROOF_PROFILE, REQUEST_VERSION},
-    wire::{decode_issuer_definition_digest, decode_request_nonce},
     ProtocolError,
+    canonicalization::validate_request_jcs_integers,
+    constants::{MAXIMUM_ISCED_LEVEL, MINIMUM_ISCED_LEVEL, PROOF_PROFILE, REQUEST_VERSION},
+    wire::{decode_issuer_definition_digest, decode_request_nonce},
 };
 
 const EDUCATION_DIGEST_FIELD: &str = "policy.education.accepted_definition_digests[]";
@@ -19,9 +19,9 @@ const EMPLOYMENT_DIGEST_FIELD: &str = "policy.employment.accepted_definition_dig
 
 /// validates the protocol rules required before compiling a v1 proof request.
 ///
-/// profile id support is deliberately not checked here. exact credential
-/// profile identifiers and claim layouts are owned by `credential-profiles`
-/// and will be matched by the deterministic statement compiler in slice 4.
+/// exact credential profile identifiers are checked by the crypto adapter
+/// because `credential-profiles` owns those identifiers and protocol must not
+/// gain a reverse dependency on that crate.
 pub fn validate_request_v1(request: &VerificationRequestV1) -> Result<(), ProtocolError> {
     validate_request_jcs_integers(request)?;
 
@@ -64,6 +64,19 @@ pub fn validate_request_v1(request: &VerificationRequestV1) -> Result<(), Protoc
         return Err(ProtocolError::InvalidEducationRange {
             minimum: education.minimum_isced_level,
             maximum: education.maximum_isced_level,
+        });
+    }
+
+    // education is intentionally fixed in core v1.
+    // unlike the income threshold, these bounds are not request configurable.
+    if education.minimum_isced_level != MINIMUM_ISCED_LEVEL
+        || education.maximum_isced_level != MAXIMUM_ISCED_LEVEL
+    {
+        return Err(ProtocolError::UnsupportedEducationBounds {
+            expected_minimum: MINIMUM_ISCED_LEVEL,
+            expected_maximum: MAXIMUM_ISCED_LEVEL,
+            found_minimum: education.minimum_isced_level,
+            found_maximum: education.maximum_isced_level,
         });
     }
 

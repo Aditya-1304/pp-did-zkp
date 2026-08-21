@@ -25,6 +25,16 @@ pub enum ProtocolError {
     #[error("education range is invalid: minimum={minimum}, maximum={maximum}")]
     InvalidEducationRange { minimum: i64, maximum: i64 },
 
+    #[error(
+        "unsupported education bounds for v1: expected {expected_minimum} through {expected_maximum}, got {found_minimum} through {found_maximum}"
+    )]
+    UnsupportedEducationBounds {
+        expected_minimum: i64,
+        expected_maximum: i64,
+        found_minimum: i64,
+        found_maximum: i64,
+    },
+
     #[error("at least one accepted issuer definition digest is required for {credential}")]
     MissingAcceptedDefinitionDigests { credential: &'static str },
 

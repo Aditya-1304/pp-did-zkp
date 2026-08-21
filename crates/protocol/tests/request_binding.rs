@@ -370,3 +370,21 @@ fn negative_zero_integer_wire_value_is_rejected_during_deserialization() {
 
     assert!(serde_json::from_str::<VerificationRequestV1>(&json).is_err());
 }
+
+#[test]
+fn education_bounds_are_fixed_by_core_v1() {
+    let mut request = sample_request();
+
+    request.policy.education.minimum_isced_level = 5;
+    request.policy.education.maximum_isced_level = 8;
+
+    assert_eq!(
+        validate_request_v1(&request).unwrap_err(),
+        ProtocolError::UnsupportedEducationBounds {
+            expected_minimum: 6,
+            expected_maximum: 8,
+            found_minimum: 5,
+            found_maximum: 8,
+        }
+    );
+}

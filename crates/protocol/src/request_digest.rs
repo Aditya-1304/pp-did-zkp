@@ -8,10 +8,10 @@ use domain_model::VerificationRequestV1;
 use sha2::{Digest as _, Sha256};
 
 use crate::{
+    ProtocolError,
     canonicalization::canonicalize_request_v1,
     constants::{REQUEST_DIGEST_BYTES, REQUEST_DIGEST_DOMAIN, REQUEST_SCHEMA_ID_PREFIX},
     wire::encode_base64url_no_pad,
-    ProtocolError,
 };
 
 /// exact 32 byte digest of one canonical verification request.

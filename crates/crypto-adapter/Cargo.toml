@@ -6,3 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+credential-profiles = { path = "../credential-profiles" }
+credx.workspace = true
+domain-model = { path = "../domain-model" }
+indexmap.workspace = true
+protocol = { path = "../protocol" }
+serde_json.workspace = true
+thiserror.workspace = true

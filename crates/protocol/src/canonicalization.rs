@@ -7,8 +7,8 @@
 use domain_model::VerificationRequestV1;
 
 use crate::{
-    constants::{JCS_INTEGER_MAX, JCS_INTEGER_MIN},
     ProtocolError,
+    constants::{JCS_INTEGER_MAX, JCS_INTEGER_MIN},
 };
 
 /// checks one signed integer before it enters a jcs hashed object.
