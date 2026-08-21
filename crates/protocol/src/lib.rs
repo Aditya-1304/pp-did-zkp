@@ -10,7 +10,7 @@
 
 pub mod canonicalization;
 pub mod constants;
-pub mod domain_seperation;
+pub mod domain_separation;
 mod errors;
 pub mod request_digest;
 pub mod request_validation;
@@ -21,7 +21,7 @@ pub use canonicalization::{
     canonicalize_request_v1, validate_jcs_integer, validate_request_jcs_integers,
 };
 
-pub use domain_seperation::{range_blinder_generator_domain, range_message_generator_domain};
+pub use domain_separation::{range_blinder_generator_domain, range_message_generator_domain};
 
 pub use errors::ProtocolError;
 

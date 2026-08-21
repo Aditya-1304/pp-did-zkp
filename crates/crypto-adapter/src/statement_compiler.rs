@@ -64,11 +64,6 @@ impl CompiledPresentationSchema {
     pub fn statement_ids(&self) -> Vec<String> {
         self.inner.statements.keys().cloned().collect()
     }
-
-    /// future presentation code inside this crate can access the raw backend.
-    pub(crate) fn as_backend(&self) -> &PresentationSchema<BbsScheme> {
-        &self.inner
-    }
 }
 
 /// compact description used while creating one commitment and range pair.
@@ -329,11 +324,12 @@ mod tests {
     };
 
     use protocol::{
-        REQUEST_NONCE_BYTES, REQUEST_VERSION, encode_issuer_definition_digest,
-        encode_request_nonce, range_blinder_generator_domain, range_message_generator_domain,
+        encode_issuer_definition_digest, encode_request_nonce, range_blinder_generator_domain,
+        range_message_generator_domain,
     };
 
     use crate::backend_schema::{education_credential_schema, employment_credential_schema};
+    use protocol::constants::{REQUEST_NONCE_BYTES, REQUEST_VERSION};
 
     fn definition_digest(byte: u8) -> IssuerDefinitionDigest {
         IssuerDefinitionDigest::new(encode_issuer_definition_digest(&[byte; 32])).unwrap()

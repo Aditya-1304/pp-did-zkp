@@ -10,10 +10,13 @@
 
 use credx::{
     claim::{ClaimType, ClaimValidator},
-    credential::{ClaimSchema, CredentialSchema},
+    credential::CredentialSchema,
     issuer::IssuerPublic,
     knox::bbs::BbsScheme,
 };
+
+#[cfg(test)]
+use credx::credential::ClaimSchema;
 
 use credential_profiles::{education, employment_income};
 
