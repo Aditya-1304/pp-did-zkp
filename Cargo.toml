@@ -8,6 +8,12 @@ members = [
     "crates/crypto-adapter",
 ]
 
+# archived validation code remains a standalone cargo package and must not
+# inherit dependency resolution or lock state from the production workspace.
+exclude = [
+    "experiments/iteration4-poc",
+]
+
 [workspace.package]
 edition = "2024"
 rust-version = "1.95.0"
