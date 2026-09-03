@@ -1,14 +1,23 @@
-//! frozen application protocol constants needed before statement compilation
+//! frozen application protocol constants
 //!
-//! this file contains values that must be identical in the holder and verifier.
-//! changing one of these values can change request digests, schema identifiers
-//! or wire compatibility and therefore requires an explicit protocol decision.
+//! values in this module are shared protocol material. changing a cryptographic
+//! constant requires an explicit protocol-version decision and, where relevant,
+//! compound-presentation revalidation.
 
 /// textual version placed inside every production v1 verification request.
 pub const REQUEST_VERSION: &str = "PPDIDZKP-REQUEST-V1";
 
-/// proof profile selected by the frozen core request.
+/// textual version placed inside every issuer credential definition.
+pub const ISSUER_DEFINITION_VERSION: &str = "IssuerCredentialDefinitionV1";
+
+/// proof profile selected by the frozen core protocol.
 pub const PROOF_PROFILE: &str = "credx-bbs-v1";
+
+/// validated credx package version.
+pub const CREDX_VERSION: &str = "0.2.1";
+
+/// validated anonymous credential backend source revision.
+pub const CREDX_GIT_REVISION: &str = "691297a7f9ffcc1f51a5d30741086402d64544c9";
 
 /// minimum exact integer accepted inside a jcs hashed or signed object.
 pub const JCS_INTEGER_MIN: i64 = -9_007_199_254_740_991;
@@ -18,41 +27,65 @@ pub const JCS_INTEGER_MAX: i64 = 9_007_199_254_740_991;
 
 /// domain separator placed before canonical request bytes before sha-256.
 ///
-/// the terminating zero byte is part of the protocol and must not be removed.
+/// the terminating zero byte is part of the protocol.
 pub const REQUEST_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-REQUEST-V1\0";
 
-/// sha-256 request digest size in bytes.
+/// domain separator placed before canonical issuer-definition bytes.
+pub const ISSUER_DEFINITION_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-ISSUER-DEFINITION-V1\0";
+
+/// sha-256 request digest size.
 pub const REQUEST_DIGEST_BYTES: usize = 32;
 
-/// verifier generated request nonce size after base64url decoding.
+/// verifier generated request nonce size after decoding.
 pub const REQUEST_NONCE_BYTES: usize = 32;
 
+/// sha-256 issuer-definition digest size.
+pub const ISSUER_DEFINITION_DIGEST_BYTES: usize = 32;
+
 /// normal request lifetime selected by the verifier service.
-///
-/// this is a default rather than a universal maximum. the request window itself
-/// is still validated using its explicit created and expiry timestamps.
 pub const REQUEST_DEFAULT_LIFETIME_SECONDS: i64 = 300;
 
-/// prefix used to bind the complete request digest into the presentation schema.
+/// prefix binding the complete request into the presentation schema.
 pub const REQUEST_SCHEMA_ID_PREFIX: &str = "ppdidzkp:req:v1:";
 
-/// one sha-256 issuer definition digest after base64url decoding.
-pub const ISSUER_DEFINITION_DIGEST_BYTES: usize = 32;
+/// algorithm identifier used by definition and verifier request signatures.
+pub const SERVICE_SIGNATURE_ALGORITHM: &str = "Ed25519";
+
+/// jwk key type accepted for ordinary project ed25519 did keys.
+pub const ED25519_PUBLIC_JWK_KTY: &str = "OKP";
+
+/// jwk curve accepted for ordinary project ed25519 did keys.
+pub const ED25519_PUBLIC_JWK_CRV: &str = "Ed25519";
+
+/// raw ed25519 public key size.
+pub const ED25519_PUBLIC_KEY_BYTES: usize = 32;
+
+/// raw ed25519 signature size.
+pub const ED25519_SIGNATURE_BYTES: usize = 64;
+
+/// did relationship authorizing issuer-definition signatures.
+pub const ISSUER_DEFINITION_KEY_RELATIONSHIP: &str = "assertionMethod";
+
+/// did relationship authorizing verifier request signatures.
+pub const VERIFIER_REQUEST_KEY_RELATIONSHIP: &str = "authentication";
+
+/// network did method used by the final demonstration.
+pub const FINAL_DEMO_DID_METHOD: &str = "did:web";
+
+/// did method reserved for deterministic fixtures/tests.
+pub const TEST_DID_METHOD: &str = "did:key";
 
 /// main education policy used by the final project demonstration.
 pub const MINIMUM_ISCED_LEVEL: i64 = 6;
 
-/// main maximum education level used by the final project demonstration.
+/// main maximum education level.
 pub const MAXIMUM_ISCED_LEVEL: i64 = 8;
 
-/// default verifier income threshold in whole indian rupees per year.
+/// default income threshold in whole indian rupees per year.
 pub const DEFAULT_MINIMUM_ANNUAL_INCOME_INR: i64 = 800_000;
 
-/// maximum accepted encoded presentation size before decoding.
-///
-/// the hostile presentation decoder itself is added at the crypto adapter
-/// boundary, but the size is owned by the shared protocol.
+/// maximum encoded presentation size before decoding.
 pub const MAX_PRESENTATION_BASE64URL_CHARS: usize = 87_382;
 
-/// maximum binary presentation size allowed to reach backend deserialization.
+/// maximum decoded presentation bytes reaching backend deserialization.
 pub const MAX_PRESENTATION_DECODED_BYTES: usize = 65_536;

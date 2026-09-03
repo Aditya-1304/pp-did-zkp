@@ -6,6 +6,9 @@ members = [
     "crates/credential-profiles",
     "crates/protocol",
     "crates/crypto-adapter",
+    "crates/did-resolver",
+    "crates/issuer-definition",
+    "crates/trust-policy",
 ]
 
 # archived validation code remains a standalone cargo package and must not
@@ -22,12 +25,45 @@ license = "MIT"
 [workspace.dependencies]
 base64 = "=0.22.1"
 
-credx = { git = "https://github.com/anoncreds/anoncreds-v2-rs", rev = "691297a7f9ffcc1f51a5d30741086402d64544c9" }
+credx = {
+    git = "https://github.com/anoncreds/anoncreds-v2-rs",
+    rev = "691297a7f9ffcc1f51a5d30741086402d64544c9"
+}
+
+ed25519-dalek = {
+    version = "=2.2.0",
+    features = ["rand_core"]
+}
 
 indexmap = "2"
+percent-encoding = "2.3"
+
+rand_core = {
+    version = "0.6",
+    features = ["getrandom"]
+}
+
+reqwest = {
+    version = "0.12",
+    default-features = false,
+    features = ["rustls-tls"]
+}
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_json_canonicalizer = "=0.3.2"
 sha2 = "=0.10.9"
 thiserror = "2"
+
+tokio = {
+    version = "1",
+    features = [
+        "io-util",
+        "macros",
+        "net",
+        "rt-multi-thread",
+        "time",
+    ]
+}
+
+url = "2"

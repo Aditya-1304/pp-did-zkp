@@ -11,6 +11,7 @@
 mod errors;
 
 pub mod identifiers;
+pub mod issuer_definition;
 pub mod request_status;
 pub mod verification_request;
 pub mod versions;
@@ -20,6 +21,10 @@ pub use errors::{DomainModelError, DomainValueKind};
 pub use identifiers::{
     Audience, CredentialProfileId, Did, IssuerDefinitionDigest, PolicyId, ProofProfileId,
     RequestId, RequestNonce, VerificationMethodId,
+};
+
+pub use issuer_definition::{
+    IssuerCredentialDefinitionV1, IssuerDefinitionEnvelopeV1, IssuerDefinitionSignatureV1,
 };
 
 pub use request_status::RequestStatus;

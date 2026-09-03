@@ -1,10 +1,12 @@
-//! jcs safety checks and canonical request serialization
+//! jcs safety checks and canonical protocol serialization
 //!
-//! request hashing only works when both sides serialize the same semantic
-//! object into exactly the same bytes. every integer is therefore checked
-//! against the project's exact jcs range before rfc 8785 serialization.
+//! application objects that are hashed or signed must produce identical bytes
+//! across implementations. integer-valued data is therefore constrained to the
+//! project's exact jcs-safe range before rfc 8785 serialization.
 
-use domain_model::VerificationRequestV1;
+use domain_model::{IssuerCredentialDefinitionV1, VerificationRequestV1};
+
+use serde_json::Value;
 
 use crate::{
     ProtocolError,
@@ -20,11 +22,7 @@ pub fn validate_jcs_integer(field: &'static str, value: i64) -> Result<(), Proto
     Ok(())
 }
 
-/// checks every signed integer currently present in the v1 request model.
-///
-/// policy versions use `u32`, whose complete range is already below the jcs
-/// exact integer maximum. the signed fields still need an explicit boundary
-/// check because their rust `i64` range is much larger.
+/// checks every signed integer currently present in a v1 request.
 pub fn validate_request_jcs_integers(request: &VerificationRequestV1) -> Result<(), ProtocolError> {
     validate_jcs_integer("created_at", request.created_at)?;
 
@@ -50,14 +48,87 @@ pub fn validate_request_jcs_integers(request: &VerificationRequestV1) -> Result<
     Ok(())
 }
 
-/// serializes the request into the exact rfc 8785 byte representation.
+/// validates all integer-valued members of an issuer definition.
 ///
-/// this function only checks requirements needed for deterministic hashing. it
-/// intentionally does not reject unsupported versions or policy choices because
-/// callers must still be able to recompute the digest of a signed request before
-/// deciding whether that authenticated request is supported.
+/// the backend public snapshot is represented as opaque json in the domain
+/// model, so its nested numeric members are checked recursively here as well.
+pub fn validate_issuer_definition_jcs_integers(
+    definition: &IssuerCredentialDefinitionV1,
+) -> Result<(), ProtocolError> {
+    validate_jcs_integer("valid_from", definition.valid_from)?;
+
+    validate_jcs_integer("valid_until", definition.valid_until)?;
+
+    validate_json_integer_tree(&definition.issuer_public, "issuer_public")
+}
+
+/// serializes a request into its exact rfc 8785 byte representation.
 pub fn canonicalize_request_v1(request: &VerificationRequestV1) -> Result<Vec<u8>, ProtocolError> {
     validate_request_jcs_integers(request)?;
 
     serde_json_canonicalizer::to_vec(request).map_err(|_| ProtocolError::CanonicalizationFailed)
+}
+
+/// serializes one issuer definition into the exact bytes that are hashed.
+///
+/// semantic support checks remain separate from canonicalization so an
+/// authenticated unsupported object can still have its digest reconstructed.
+pub fn canonicalize_issuer_definition_v1(
+    definition: &IssuerCredentialDefinitionV1,
+) -> Result<Vec<u8>, ProtocolError> {
+    validate_issuer_definition_jcs_integers(definition)?;
+
+    serde_json_canonicalizer::to_vec(definition).map_err(|_| ProtocolError::CanonicalizationFailed)
+}
+
+/// checks every json number inside the opaque issuer-public snapshot.
+///
+/// the frozen backend representation only requires integer-valued numbers.
+/// rejecting fractional values here prevents implementation-dependent numeric
+/// interpretation from entering a signed credential definition.
+fn validate_json_integer_tree(value: &Value, path: &str) -> Result<(), ProtocolError> {
+    match value {
+        Value::Null | Value::Bool(_) | Value::String(_) => {}
+
+        Value::Number(number) => {
+            if let Some(value) = number.as_i64() {
+                if !(JCS_INTEGER_MIN..=JCS_INTEGER_MAX).contains(&value) {
+                    return Err(ProtocolError::InvalidJcsJsonNumber {
+                        path: path.to_owned(),
+                        value: number.to_string(),
+                    });
+                }
+            } else if let Some(value) = number.as_u64() {
+                if value > JCS_INTEGER_MAX as u64 {
+                    return Err(ProtocolError::InvalidJcsJsonNumber {
+                        path: path.to_owned(),
+                        value: number.to_string(),
+                    });
+                }
+            } else {
+                return Err(ProtocolError::InvalidJcsJsonNumber {
+                    path: path.to_owned(),
+                    value: number.to_string(),
+                });
+            }
+        }
+
+        Value::Array(values) => {
+            for (index, child) in values.iter().enumerate() {
+                let child_path = format!("{path}[{index}]");
+
+                validate_json_integer_tree(child, &child_path)?;
+            }
+        }
+
+        Value::Object(values) => {
+            for (key, child) in values {
+                let child_path = format!("{path}.{key}");
+
+                validate_json_integer_tree(child, &child_path)?;
+            }
+        }
+    }
+
+    Ok(())
 }

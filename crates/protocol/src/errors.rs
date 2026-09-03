@@ -1,11 +1,11 @@
 //! stable failures produced by the shared protocol boundary
 //!
 //! these errors describe malformed or unsupported protocol data without
-//! leaking lower level serialization or crypto implementation details.
+//! leaking serialization or cryptographic implementation details.
 
 use thiserror::Error;
 
-/// errors returned while canonicalizing, validating or decoding v1 requests.
+/// errors returned while canonicalizing, validating or decoding protocol data.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ProtocolError {
     #[error("unsupported request version: {found}")]
@@ -21,6 +21,9 @@ pub enum ProtocolError {
 
     #[error("jcs integer field {field} is outside the exact interoperable range: {value}")]
     JcsIntegerOutOfRange { field: &'static str, value: i64 },
+
+    #[error("jcs numeric member {path} is not an exact supported integer: {value}")]
+    InvalidJcsJsonNumber { path: String, value: String },
 
     #[error("education range is invalid: minimum={minimum}, maximum={maximum}")]
     InvalidEducationRange { minimum: i64, maximum: i64 },
@@ -54,6 +57,6 @@ pub enum ProtocolError {
         actual: usize,
     },
 
-    #[error("request canonicalization failed")]
+    #[error("protocol object canonicalization failed")]
     CanonicalizationFailed,
 }

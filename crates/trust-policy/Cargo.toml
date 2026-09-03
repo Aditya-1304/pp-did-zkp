@@ -1,0 +1,15 @@
+[package]
+name = "trust-policy"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+domain-model = { path = "../domain-model" }
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+serde_json.workspace = true

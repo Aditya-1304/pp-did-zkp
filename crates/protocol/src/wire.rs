@@ -1,8 +1,8 @@
 //! strict base64url handling for protocol values
 //!
 //! protocol values use the url safe alphabet without padding. decoding is kept
-//! strict so multiple textual encodings cannot represent the same security
-//! sensitive byte value.
+//! strict so multiple textual encodings cannot represent one security-sensitive
+//! byte value.
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 
@@ -18,51 +18,14 @@ pub fn encode_base64url_no_pad(bytes: &[u8]) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-/// creates the wire representation of one exact 32 byte request nonce.
-pub fn encode_request_nonce(nonce: &[u8; REQUEST_NONCE_BYTES]) -> String {
-    encode_base64url_no_pad(nonce)
-}
-
-/// decodes and validates the request nonce before it reaches the crypto backend.
-pub fn decode_request_nonce(
-    nonce: &RequestNonce,
-) -> Result<[u8; REQUEST_NONCE_BYTES], ProtocolError> {
-    let decoded = decode_exact("nonce", nonce.as_str(), REQUEST_NONCE_BYTES)?;
-
-    let mut bytes = [0_u8; REQUEST_NONCE_BYTES];
-    bytes.copy_from_slice(&decoded);
-
-    Ok(bytes)
-}
-
-/// creates the textual representation used for one sha-256 definition digest.
-pub fn encode_issuer_definition_digest(digest: &[u8; ISSUER_DEFINITION_DIGEST_BYTES]) -> String {
-    encode_base64url_no_pad(digest)
-}
-
-/// validates one accepted issuer definition digest from a request policy.
-pub fn decode_issuer_definition_digest(
-    digest: &IssuerDefinitionDigest,
-    field: &'static str,
-) -> Result<[u8; ISSUER_DEFINITION_DIGEST_BYTES], ProtocolError> {
-    let decoded = decode_exact(field, digest.as_str(), ISSUER_DEFINITION_DIGEST_BYTES)?;
-
-    let mut bytes = [0_u8; ISSUER_DEFINITION_DIGEST_BYTES];
-    bytes.copy_from_slice(&decoded);
-
-    Ok(bytes)
-}
-
-/// decodes one fixed length protocol value using canonical base64url only.
+/// decodes one exact fixed-length value using strict canonical base64url.
 ///
-/// decoding is followed by re-encoding and comparison. this makes the
-/// canonical textual representation explicit even if dependency behavior ever
-/// becomes more permissive in a future version.
-fn decode_exact(
+/// decoding is followed by re-encoding and comparison. this keeps the accepted
+/// textual representation unique even if a dependency becomes more permissive.
+pub fn decode_base64url_exact<const N: usize>(
     field: &'static str,
     encoded: &str,
-    expected_len: usize,
-) -> Result<Vec<u8>, ProtocolError> {
+) -> Result<[u8; N], ProtocolError> {
     let decoded = URL_SAFE_NO_PAD
         .decode(encoded)
         .map_err(|_| ProtocolError::InvalidBase64Url { field })?;
@@ -71,13 +34,42 @@ fn decode_exact(
         return Err(ProtocolError::InvalidBase64Url { field });
     }
 
-    if decoded.len() != expected_len {
+    if decoded.len() != N {
         return Err(ProtocolError::InvalidDecodedLength {
             field,
-            expected: expected_len,
+            expected: N,
             actual: decoded.len(),
         });
     }
 
-    Ok(decoded)
+    let mut bytes = [0_u8; N];
+
+    bytes.copy_from_slice(&decoded);
+
+    Ok(bytes)
+}
+
+/// creates the wire representation of one exact request nonce.
+pub fn encode_request_nonce(nonce: &[u8; REQUEST_NONCE_BYTES]) -> String {
+    encode_base64url_no_pad(nonce)
+}
+
+/// decodes and validates the request nonce before it reaches crypto.
+pub fn decode_request_nonce(
+    nonce: &RequestNonce,
+) -> Result<[u8; REQUEST_NONCE_BYTES], ProtocolError> {
+    decode_base64url_exact("nonce", nonce.as_str())
+}
+
+/// creates the textual representation used for one definition digest.
+pub fn encode_issuer_definition_digest(digest: &[u8; ISSUER_DEFINITION_DIGEST_BYTES]) -> String {
+    encode_base64url_no_pad(digest)
+}
+
+/// validates one issuer-definition digest.
+pub fn decode_issuer_definition_digest(
+    digest: &IssuerDefinitionDigest,
+    field: &'static str,
+) -> Result<[u8; ISSUER_DEFINITION_DIGEST_BYTES], ProtocolError> {
+    decode_base64url_exact(field, digest.as_str())
 }
