@@ -26,3 +26,5 @@ issuer-state/
 .DS_Store
 *.swp
 *.swo
+
+mile*.md
