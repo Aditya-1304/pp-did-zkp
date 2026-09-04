@@ -46,3 +46,24 @@ pub const ISCED_LEVEL_MAX: i64 = 8;
 /// covering far more calendar range than the project requires.
 pub const EPOCH_DAY_MIN: i64 = 0;
 pub const EPOCH_DAY_MAX: i64 = 100_000;
+
+/// Issuer-authoritative education values used during credential issuance.
+///
+/// Holder-controlled values such as `holder_link_secret` deliberately do not
+/// appear here. The service obtains this structure only from its own subject
+/// dataset.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EducationCredentialData {
+    pub isced_level: i64,
+    pub degree_name: String,
+    pub field_of_study: String,
+    pub graduation_day: i64,
+    pub valid_from_day: i64,
+    pub valid_until_day: i64,
+}
+
+impl EducationCredentialData {
+    pub fn validate(&self) -> Result<(), crate::validation::CredentialDataError> {
+        crate::validation::validate_education_data(self)
+    }
+}

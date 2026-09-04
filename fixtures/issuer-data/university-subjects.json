@@ -1,0 +1,22 @@
+[
+  {
+    "local_subject_ref": "uni-001",
+    "demo_auth_code": "university-demo-001",
+    "degree_name": "B.Tech",
+    "field_of_study": "Computer Engineering",
+    "isced_level": 6,
+    "graduation_day": 20300,
+    "valid_from_day": 20454,
+    "valid_until_day": 20818
+  },
+  {
+    "local_subject_ref": "uni-low-level",
+    "demo_auth_code": "university-demo-low",
+    "degree_name": "Diploma",
+    "field_of_study": "Computer Engineering",
+    "isced_level": 5,
+    "graduation_day": 20300,
+    "valid_from_day": 20454,
+    "valid_until_day": 20818
+  }
+]

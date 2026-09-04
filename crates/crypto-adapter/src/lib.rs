@@ -1,12 +1,8 @@
 //! isolated integration boundary around the pinned anonymous credential backend
 //!
-//! no application crate should import credx directly. this crate translates
-//! frozen project semantics into backend schemas, statements and presentations
-//! while keeping backend types out of domain, service and ui interfaces.
-//!
-//! the current slice implements trusted public-material parsing and the
-//! deterministic compound presentation schema compiler. proof creation,
-//! serialization and hostile presentation decoding arrive in the next slice.
+//! no application crate imports credx or blsful directly. this crate translates
+//! frozen project semantics into backend schemas, issuance operations and proof
+//! structures.
 
 #![forbid(unsafe_code)]
 
@@ -14,11 +10,24 @@
 compile_error!("pp-did-zkp crypto adapter requires a 64-bit rust target");
 
 mod backend_schema;
+mod blind_issuance;
 mod errors;
+mod issuer;
 mod issuer_public;
 mod statement_compiler;
 
+pub use blind_issuance::{
+    BbsCredential, BlindRequestContinuation, HolderLinkSecret, PreparedBlindRequest,
+    blind_issue_education, blind_issue_employment, finalize_blind_credential,
+    prepare_education_blind_request, prepare_employment_blind_request,
+};
+
 pub use errors::CryptoAdapterError;
+
+pub use issuer::{
+    BbsIssuerSecretState, ISSUER_STATE_PLAINTEXT_VERSION, bootstrap_education_issuer,
+    bootstrap_employment_issuer,
+};
 
 pub use issuer_public::BbsIssuerPublic;
 

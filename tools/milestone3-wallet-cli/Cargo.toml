@@ -1,0 +1,18 @@
+[package]
+name = "milestone3-wallet-cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+clap.workspace = true
+crypto-adapter = { path = "../../crates/crypto-adapter" }
+did-resolver = { path = "../../crates/did-resolver" }
+domain-model = { path = "../../crates/domain-model" }
+issuer-definition = { path = "../../crates/issuer-definition" }
+issuer-service = { path = "../../crates/issuer-service" }
+reqwest.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

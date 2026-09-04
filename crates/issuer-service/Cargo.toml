@@ -1,0 +1,23 @@
+[package]
+name = "issuer-service"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+axum.workspace = true
+base64.workspace = true
+chacha20poly1305.workspace = true
+credential-profiles = { path = "../credential-profiles" }
+crypto-adapter = { path = "../crypto-adapter" }
+did-resolver = { path = "../did-resolver" }
+domain-model = { path = "../domain-model" }
+issuer-definition = { path = "../issuer-definition" }
+protocol = { path = "../protocol" }
+rand_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zeroize.workspace = true

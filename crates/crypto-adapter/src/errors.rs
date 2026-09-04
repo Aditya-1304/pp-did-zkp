@@ -1,13 +1,12 @@
 //! stable failures exposed by the anonymous credential adapter
 //!
 //! backend error details stay inside this crate. application crates receive
-//! errors that describe which security boundary failed without becoming
-//! coupled to credx error enums or serialization internals.
+//! errors describing the failed security boundary without depending on credx
+//! internals.
 
 use protocol::ProtocolError;
 use thiserror::Error;
 
-/// failures that can happen while translating project semantics into credx.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum CryptoAdapterError {
     #[error(transparent)]
@@ -15,6 +14,9 @@ pub enum CryptoAdapterError {
 
     #[error("credential profile layout invariant failed")]
     ProfileLayoutInvariantViolation,
+
+    #[error("credential data failed semantic validation")]
+    CredentialDataInvalid,
 
     #[error("unsupported {slot} credential profile: expected {expected}, got {found}")]
     UnsupportedCredentialProfile {
@@ -40,6 +42,51 @@ pub enum CryptoAdapterError {
 
     #[error("issuer public json serialization failed")]
     IssuerPublicSerializationFailed,
+
+    #[error("issuer secret state serialization failed")]
+    IssuerStateSerializationFailed,
+
+    #[error("issuer secret state deserialization failed")]
+    IssuerStateDeserializationFailed,
+
+    #[error("unsupported issuer secret state version: {found}")]
+    UnsupportedIssuerStateVersion { found: String },
+
+    #[error("restored issuer state does not match the frozen issuer definition")]
+    IssuerStatePublicMismatch,
+
+    #[error("blind credential request creation failed")]
+    BlindRequestCreationFailed,
+
+    #[error("blind credential request serialization failed")]
+    BlindRequestSerializationFailed,
+
+    #[error("blind credential request deserialization failed")]
+    BlindRequestDeserializationFailed,
+
+    #[error("blind credential signing failed")]
+    BlindSigningFailed,
+
+    #[error("blind credential response serialization failed")]
+    BlindCredentialSerializationFailed,
+
+    #[error("blind credential response deserialization failed")]
+    BlindCredentialDeserializationFailed,
+
+    #[error("blind credential was returned under unexpected issuer material")]
+    BlindCredentialIssuerMismatch,
+
+    #[error("credential finalization failed")]
+    CredentialFinalizationFailed,
+
+    #[error("credential serialization failed")]
+    CredentialSerializationFailed,
+
+    #[error("credential deserialization failed")]
+    CredentialDeserializationFailed,
+
+    #[error("revocation id must not be empty")]
+    InvalidRevocationId,
 
     #[error("compiled presentation schema serialization failed")]
     CompiledSchemaSerializationFailed,

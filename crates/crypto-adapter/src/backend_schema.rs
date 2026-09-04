@@ -15,17 +15,14 @@ use credx::{
     knox::bbs::BbsScheme,
 };
 
-#[cfg(test)]
 use credx::credential::ClaimSchema;
 
 use credential_profiles::{education, employment_income};
 
 use crate::CryptoAdapterError;
 
-#[cfg(test)]
 const EDUCATION_DESCRIPTION: &str = "PP-DID-ZKP education credential profile";
 
-#[cfg(test)]
 const EMPLOYMENT_DESCRIPTION: &str = "PP-DID-ZKP employment and income credential profile";
 
 /// converts an application integer into the backend's signed machine integer.
@@ -233,7 +230,6 @@ fn validators_match(validators: &[ClaimValidator], expected_range: Option<(isize
 ///
 /// production issuer creation will later move through the explicit bootstrap
 /// module, but the test schema intentionally preserves the validated poc shape.
-#[cfg(test)]
 pub(crate) fn education_credential_schema() -> Result<CredentialSchema, CryptoAdapterError> {
     let claims = [
         ClaimSchema {
@@ -314,7 +310,6 @@ pub(crate) fn education_credential_schema() -> Result<CredentialSchema, CryptoAd
 }
 
 /// creates the exact employment schema used by backend integration tests.
-#[cfg(test)]
 pub(crate) fn employment_credential_schema() -> Result<CredentialSchema, CryptoAdapterError> {
     let claims = [
         ClaimSchema {
@@ -383,7 +378,6 @@ pub(crate) fn employment_credential_schema() -> Result<CredentialSchema, CryptoA
 }
 
 /// creates one exact inclusive backend number validator.
-#[cfg(test)]
 fn range_validator(
     field: &'static str,
     min: i64,

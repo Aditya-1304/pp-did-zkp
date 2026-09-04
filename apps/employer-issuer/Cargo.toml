@@ -1,0 +1,12 @@
+[package]
+name = "employer-issuer"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+clap.workspace = true
+issuer-service = { path = "../../crates/issuer-service" }
+serde_json.workspace = true
+tokio.workspace = true

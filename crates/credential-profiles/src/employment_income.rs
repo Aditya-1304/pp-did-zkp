@@ -41,3 +41,20 @@ pub const ANNUAL_INCOME_INR_MAX: i64 = 1_000_000_000_000;
 /// supported utc epoch-day range used by employment date claims.
 pub const EPOCH_DAY_MIN: i64 = 0;
 pub const EPOCH_DAY_MAX: i64 = 100_000;
+
+/// Issuer-authoritative employment values used during credential issuance.
+///
+/// The holder never supplies these values to the blind issuance endpoint.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmploymentIncomeCredentialData {
+    pub annual_income_inr: i64,
+    pub employment_start_day: i64,
+    pub valid_from_day: i64,
+    pub valid_until_day: i64,
+}
+
+impl EmploymentIncomeCredentialData {
+    pub fn validate(&self) -> Result<(), crate::validation::CredentialDataError> {
+        crate::validation::validate_employment_income_data(self)
+    }
+}

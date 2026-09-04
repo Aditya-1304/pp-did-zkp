@@ -1,0 +1,18 @@
+[
+  {
+    "local_subject_ref": "emp-A17",
+    "demo_auth_code": "employer-demo-A17",
+    "annual_income_inr": 1200000,
+    "employment_start_day": 20500,
+    "valid_from_day": 20454,
+    "valid_until_day": 20818
+  },
+  {
+    "local_subject_ref": "emp-low-income",
+    "demo_auth_code": "employer-demo-low",
+    "annual_income_inr": 500000,
+    "employment_start_day": 20500,
+    "valid_from_day": 20454,
+    "valid_until_day": 20818
+  }
+]
