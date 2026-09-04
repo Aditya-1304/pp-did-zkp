@@ -26,6 +26,9 @@ pub enum IssuerServiceError {
     #[error("issuer service configuration does not match expected role")]
     RoleMismatch,
 
+    #[error("issuer service public configuration does not match signed identity material")]
+    PublicConfigurationMismatch,
+
     #[error("issuer service state authentication failed")]
     StateAuthenticationFailed,
 

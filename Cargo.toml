@@ -10,6 +10,7 @@ members = [
     "crates/issuer-definition",
     "crates/trust-policy",
     "crates/issuer-service",
+    "crates/wallet-core",
     "apps/university-issuer",
     "apps/employer-issuer",
     "tools/milestone3-wallet-cli",
@@ -28,6 +29,8 @@ license = "MIT"
 
 [workspace.dependencies]
 axum = "=0.8.9"
+
+argon2 = "=0.5.3"
 
 base64 = "=0.22.1"
 
@@ -68,6 +71,11 @@ reqwest = {
     ]
 }
 
+rusqlite = {
+    version = "=0.40.2",
+    features = ["bundled"],
+}
+
 serde = {
     version = "1",
     features = ["derive"]
@@ -96,6 +104,11 @@ tokio = {
 tower = {
     version = "0.5",
     features = ["util"]
+}
+
+uuid = {
+    version = "=1.26.0",
+    features = ["v4"],
 }
 
 url = "2"

@@ -21,6 +21,8 @@ use credential_profiles::{
 
 use serde_json::Value;
 
+use zeroize::Zeroizing;
+
 use crate::{
     BbsIssuerPublic, BbsIssuerSecretState, CryptoAdapterError,
     backend_schema::{
@@ -28,7 +30,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct HolderLinkSecret(Scalar);
 
 impl fmt::Debug for HolderLinkSecret {
@@ -43,6 +45,21 @@ impl fmt::Debug for HolderLinkSecret {
 impl HolderLinkSecret {
     pub fn generate() -> Self {
         Self(Scalar::random(rand_core::OsRng))
+    }
+
+    /// Exposes the scalar encoding only for an authenticated encrypted-storage
+    /// boundary. Callers should keep the returned buffer zeroizing.
+    pub fn export_for_encrypted_storage(&self) -> Zeroizing<[u8; 32]> {
+        Zeroizing::new(self.0.to_be_bytes())
+    }
+
+    /// Restores a holder secret only after the wallet has authenticated and
+    /// decrypted its protected record.
+    pub fn import_from_encrypted_storage(bytes: &[u8; 32]) -> Result<Self, CryptoAdapterError> {
+        let scalar = Option::<Scalar>::from(Scalar::from_be_bytes(bytes))
+            .ok_or(CryptoAdapterError::InvalidHolderLinkSecretEncoding)?;
+
+        Ok(Self(scalar))
     }
 
     fn claim(&self) -> ClaimData {
@@ -96,6 +113,23 @@ impl BbsCredential {
 
     pub fn from_json_slice(bytes: &[u8]) -> Result<Self, CryptoAdapterError> {
         let inner = serde_json::from_slice::<CredentialBundle<BbsScheme>>(bytes)
+            .map_err(|_| CryptoAdapterError::CredentialDeserializationFailed)?;
+
+        Ok(Self { inner })
+    }
+
+    pub fn to_json_value(&self) -> Result<Value, CryptoAdapterError> {
+        serde_json::to_value(&self.inner)
+            .map_err(|_| CryptoAdapterError::CredentialSerializationFailed)
+    }
+
+    pub fn from_json_value(value: &Value) -> Result<Self, CryptoAdapterError> {
+        // credx contains human-readable deserializers which work more reliably
+        // through a borrowed JSON string than serde_json::from_value.
+        let serialized = serde_json::to_string(value)
+            .map_err(|_| CryptoAdapterError::CredentialDeserializationFailed)?;
+
+        let inner = serde_json::from_str::<CredentialBundle<BbsScheme>>(&serialized)
             .map_err(|_| CryptoAdapterError::CredentialDeserializationFailed)?;
 
         Ok(Self { inner })

@@ -85,6 +85,9 @@ pub enum CryptoAdapterError {
     #[error("credential deserialization failed")]
     CredentialDeserializationFailed,
 
+    #[error("stored holder link secret has an invalid scalar encoding")]
+    InvalidHolderLinkSecretEncoding,
+
     #[error("revocation id must not be empty")]
     InvalidRevocationId,
 

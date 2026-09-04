@@ -276,6 +276,8 @@ pub fn load_issuer(config: &ServeConfig) -> Result<LoadedIssuerService, IssuerSe
     let definition =
         read_json::<IssuerDefinitionEnvelopeV1>(&config.state_dir.join(DEFINITION_FILE))?;
 
+    validate_public_configuration(&persisted_config, &did_document, &definition)?;
+
     let frozen_public = BbsIssuerPublic::from_json_value(&definition.definition.issuer_public)
         .map_err(|_| IssuerServiceError::CryptoFailure)?;
 
@@ -557,6 +559,28 @@ fn unix_seconds() -> Result<i64, IssuerServiceError> {
         .map_err(|_| IssuerServiceError::StateMalformed)?;
 
     i64::try_from(duration.as_secs()).map_err(|_| IssuerServiceError::StateMalformed)
+}
+
+fn validate_public_configuration(
+    config: &PersistedIssuerServiceConfigV1,
+    did_document: &DidDocument,
+    envelope: &IssuerDefinitionEnvelopeV1,
+) -> Result<(), IssuerServiceError> {
+    let definition = &envelope.definition;
+
+    if config.service_id != config.role.service_id()
+        || config.issuer_did != did_document.id
+        || config.issuer_did != definition.issuer_did
+        || config.credential_profile.as_str() != config.role.profile_id()
+        || config.credential_profile != definition.credential_profile
+        || config.credential_profile_version.get() != config.role.profile_version()
+        || config.credential_profile_version != definition.credential_profile_version
+        || config.verification_method_id != definition.verification_method
+    {
+        return Err(IssuerServiceError::PublicConfigurationMismatch);
+    }
+
+    Ok(())
 }
 
 fn write_json_new<T: Serialize>(path: &Path, value: &T) -> Result<(), IssuerServiceError> {

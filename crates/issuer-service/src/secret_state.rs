@@ -261,6 +261,11 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), IssuerServic
 
     fs::rename(&temporary, path)?;
 
+    #[cfg(unix)]
+    if let Some(parent) = path.parent() {
+        fs::File::open(parent)?.sync_all()?;
+    }
+
     Ok(())
 }
 
