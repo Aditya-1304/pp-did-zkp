@@ -10,6 +10,7 @@ mod credential_store;
 mod errors;
 mod kdf;
 mod model;
+mod presentation;
 mod record_crypto;
 mod vault;
 mod wallet_identity;
@@ -18,7 +19,12 @@ use std::path::Path;
 
 use crypto_adapter::{BbsCredential, HolderLinkSecret};
 
-use domain_model::{Did, IssuerDefinitionDigest};
+use did_resolver::DidDocument;
+
+use domain_model::{
+    Did, IssuerDefinitionDigest, IssuerDefinitionEnvelopeV1, PresentationEnvelopeV1,
+    VerifierRequestEnvelopeV1,
+};
 
 pub use errors::WalletError;
 
@@ -126,5 +132,31 @@ impl WalletCore {
     /// rust-only path used later by local proof generation.
     pub fn load_credentials(&self) -> Result<Vec<StoredCredential>, WalletError> {
         credential_store::load_credentials(&self.vault)
+    }
+
+    /// Creates the proof only after the caller has obtained explicit user
+    /// consent. Milestone 6 will place the consent screen immediately before
+    /// this Rust-only call.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_compound_presentation_after_consent(
+        &self,
+        request: &VerifierRequestEnvelopeV1,
+        verifier_did: &DidDocument,
+        education_did: &DidDocument,
+        education_definition: &IssuerDefinitionEnvelopeV1,
+        employment_did: &DidDocument,
+        employment_definition: &IssuerDefinitionEnvelopeV1,
+        now: i64,
+    ) -> Result<PresentationEnvelopeV1, WalletError> {
+        presentation::create_after_consent(
+            self,
+            request,
+            verifier_did,
+            education_did,
+            education_definition,
+            employment_did,
+            employment_definition,
+            now,
+        )
     }
 }

@@ -37,6 +37,7 @@ pub use statement_ids::{
 };
 
 pub use wire::{
-    decode_base64url_exact, decode_issuer_definition_digest, decode_request_nonce,
-    encode_base64url_no_pad, encode_issuer_definition_digest, encode_request_nonce,
+    decode_base64url_exact, decode_base64url_no_pad, decode_issuer_definition_digest,
+    decode_request_nonce, encode_base64url_no_pad, encode_issuer_definition_digest,
+    encode_request_nonce,
 };

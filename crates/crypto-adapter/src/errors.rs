@@ -99,4 +99,25 @@ pub enum CryptoAdapterError {
 
     #[error("compiled statement count is invalid: expected {expected}, got {actual}")]
     StatementShapeInvariant { expected: usize, actual: usize },
+
+    #[error("credential issuer does not match expected frozen issuer material")]
+    CredentialIssuerMismatch,
+
+    #[error("compound presentation creation failed")]
+    PresentationCreationFailed,
+
+    #[error("presentation serialization failed")]
+    PresentationSerializationFailed,
+
+    #[error("presentation exceeds the supported transport size")]
+    PresentationTooLarge,
+
+    #[error("presentation deserialization failed")]
+    PresentationDeserializationFailed,
+
+    #[error("presentation structure does not match the compiled schema")]
+    PresentationStructureInvalid,
+
+    #[error("presentation cryptographic verification failed")]
+    PresentationCryptoInvalid,
 }

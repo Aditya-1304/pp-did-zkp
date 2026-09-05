@@ -89,3 +89,12 @@ pub const MAX_PRESENTATION_BASE64URL_CHARS: usize = 87_382;
 
 /// maximum decoded presentation bytes reaching backend deserialization.
 pub const MAX_PRESENTATION_DECODED_BYTES: usize = 65_536;
+
+/// application envelope carrying one base64url serde-bare presentation.
+pub const PRESENTATION_ENVELOPE_VERSION: &str = "PPDIDZKP-PRESENTATION-V1";
+
+/// version attached to structured verification results.
+pub const VERIFICATION_RESULT_VERSION: &str = "PPDIDZKP-VERIFICATION-RESULT-V1";
+
+/// mandatory core does not claim active non-revocation.
+pub const CORE_REVOCATION_STATUS: &str = "NOT_CHECKED";

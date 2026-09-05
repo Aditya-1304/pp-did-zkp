@@ -18,14 +18,11 @@ pub fn encode_base64url_no_pad(bytes: &[u8]) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-/// decodes one exact fixed-length value using strict canonical base64url.
-///
-/// decoding is followed by re-encoding and comparison. this keeps the accepted
-/// textual representation unique even if a dependency becomes more permissive.
-pub fn decode_base64url_exact<const N: usize>(
+/// decodes strict canonical unpadded base64url.
+pub fn decode_base64url_no_pad(
     field: &'static str,
     encoded: &str,
-) -> Result<[u8; N], ProtocolError> {
+) -> Result<Vec<u8>, ProtocolError> {
     let decoded = URL_SAFE_NO_PAD
         .decode(encoded)
         .map_err(|_| ProtocolError::InvalidBase64Url { field })?;
@@ -33,6 +30,16 @@ pub fn decode_base64url_exact<const N: usize>(
     if encode_base64url_no_pad(&decoded) != encoded {
         return Err(ProtocolError::InvalidBase64Url { field });
     }
+
+    Ok(decoded)
+}
+
+/// decodes one exact fixed-length value using strict canonical base64url.
+pub fn decode_base64url_exact<const N: usize>(
+    field: &'static str,
+    encoded: &str,
+) -> Result<[u8; N], ProtocolError> {
+    let decoded = decode_base64url_no_pad(field, encoded)?;
 
     if decoded.len() != N {
         return Err(ProtocolError::InvalidDecodedLength {

@@ -18,6 +18,8 @@ secrets/
 issuer-state/
 /dev-state/
 /dev-secrets/
+/verifier-state/
+/verifier-secrets/
 
 # Runtime databases
 *.db
@@ -29,4 +31,4 @@ issuer-state/
 *.swp
 *.swo
 
-# mile*.md
+mile*.md

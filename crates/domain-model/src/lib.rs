@@ -13,6 +13,7 @@ mod errors;
 pub mod identifiers;
 pub mod issuer_definition;
 pub mod request_status;
+pub mod verification_protocol;
 pub mod verification_request;
 pub mod versions;
 
@@ -32,6 +33,13 @@ pub use request_status::RequestStatus;
 pub use verification_request::{
     EducationPolicyV1, EmploymentPolicyV1, VerificationPolicyV1, VerificationRequestV1,
     VerifierContextV1,
+};
+
+pub use verification_protocol::{
+    HolderBindingVerificationResultV1, IssuerVerificationResultV1, PredicateVerificationResultV1,
+    PresentationEnvelopeV1, RequestVerificationResultV1, RevocationStatus,
+    VerificationRequestStateV1, VerificationResultV1, VerifierRequestEnvelopeV1,
+    VerifierRequestSignatureV1,
 };
 
 pub use versions::{

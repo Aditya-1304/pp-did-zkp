@@ -73,6 +73,24 @@ pub enum WalletError {
     #[error("crypto adapter rejected stored credential material")]
     CryptoAdapterFailure,
 
+    #[error("verifier request authentication failed")]
+    RequestAuthenticationFailed,
+
+    #[error("issuer credential definition authentication failed")]
+    IssuerDefinitionAuthenticationFailed,
+
+    #[error("issuer definition is not accepted by the verifier request")]
+    IssuerDefinitionNotAccepted,
+
+    #[error("wallet does not contain a compatible {profile} credential")]
+    MissingCredentialForRequest { profile: &'static str },
+
+    #[error("wallet contains more than one matching {profile} credential")]
+    AmbiguousCredentialForRequest { profile: &'static str },
+
+    #[error("local compound presentation creation failed")]
+    PresentationCreationFailed,
+
     #[error("wallet database operation failed")]
     Database(#[from] rusqlite::Error),
 

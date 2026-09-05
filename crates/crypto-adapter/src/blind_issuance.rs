@@ -92,7 +92,7 @@ impl PreparedBlindRequest {
 }
 
 pub struct BbsCredential {
-    inner: CredentialBundle<BbsScheme>,
+    pub(crate) inner: CredentialBundle<BbsScheme>,
 }
 
 impl fmt::Debug for BbsCredential {

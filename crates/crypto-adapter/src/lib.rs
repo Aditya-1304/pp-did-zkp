@@ -14,6 +14,7 @@ mod blind_issuance;
 mod errors;
 mod issuer;
 mod issuer_public;
+mod presentation;
 mod statement_compiler;
 
 pub use blind_issuance::{
@@ -32,3 +33,8 @@ pub use issuer::{
 pub use issuer_public::BbsIssuerPublic;
 
 pub use statement_compiler::{CompiledPresentationSchema, compile_presentation_schema};
+
+pub use presentation::{
+    DecodedPresentation, create_compound_presentation, decode_presentation_bounded,
+    verify_decoded_presentation,
+};

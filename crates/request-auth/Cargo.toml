@@ -1,0 +1,13 @@
+[package]
+name = "request-auth"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+did-resolver = { path = "../did-resolver" }
+domain-model = { path = "../domain-model" }
+issuer-definition = { path = "../issuer-definition" }
+protocol = { path = "../protocol" }
+thiserror.workspace = true

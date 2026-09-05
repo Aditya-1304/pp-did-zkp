@@ -10,9 +10,12 @@ argon2.workspace = true
 chacha20poly1305.workspace = true
 credential-profiles = { path = "../credential-profiles" }
 crypto-adapter = { path = "../crypto-adapter" }
+did-resolver = { path = "../did-resolver" }
 domain-model = { path = "../domain-model" }
+issuer-definition = { path = "../issuer-definition" }
 protocol = { path = "../protocol" }
 rand_core.workspace = true
+request-auth = { path = "../request-auth" }
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
