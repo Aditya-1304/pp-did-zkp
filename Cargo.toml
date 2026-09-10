@@ -16,6 +16,7 @@ members = [
     "apps/university-issuer",
     "apps/employer-issuer",
     "apps/verifier-service",
+    "apps/holder-wallet/src-tauri",
     "tools/milestone3-wallet-cli",
 ]
 
@@ -91,6 +92,10 @@ serde_json = "1"
 serde_json_canonicalizer = "=0.3.2"
 
 sha2 = "=0.10.9"
+
+tauri = "2.11"
+
+tauri-build = "2.6"
 
 thiserror = "2"
 

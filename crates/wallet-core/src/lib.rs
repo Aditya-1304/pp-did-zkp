@@ -8,11 +8,14 @@
 
 mod credential_store;
 mod errors;
+mod issuance;
 mod kdf;
 mod model;
 mod presentation;
 mod record_crypto;
+mod request_inspection;
 mod vault;
+mod verification_context;
 mod wallet_identity;
 
 use std::path::Path;
@@ -28,9 +31,13 @@ use domain_model::{
 
 pub use errors::WalletError;
 
+pub use issuance::{CredentialIssuanceKind, PendingCredentialIssuance, PreparedCredentialIssuance};
+
 pub use model::{
     CredentialSummary, DEFAULT_IDLE_AUTO_LOCK_SECONDS, StoredCredential, VAULT_VERSION,
 };
+
+pub use request_inspection::VerificationRequestInspection;
 
 pub(crate) use kdf::{
     KDF_ALGORITHM, KDF_ITERATIONS, KDF_MEMORY_KIB, KDF_OUTPUT_BYTES, KDF_PARALLELISM,
@@ -50,11 +57,7 @@ pub struct WalletCore {
 }
 
 impl WalletCore {
-    /// creates a new vault and its one permanent holder-binding identity.
-    ///
-    /// the returned vault is unlocked because the user has just supplied the
-    /// password during creation. reopening the database later always starts
-    /// locked.
+    /// creates a new vault and its permanent hidden holder binding.
     pub fn create(path: impl AsRef<Path>, password: &str) -> Result<Self, WalletError> {
         let path = path.as_ref().to_path_buf();
 
@@ -90,10 +93,67 @@ impl WalletCore {
         self.vault.is_unlocked()
     }
 
-    /// this remains a rust-only secret-bearing API. milestone-6 tauri commands
-    /// must never return this value to javascript.
+    /// Rust-only secret-bearing API.
+    ///
+    /// Tauri commands must never return this value to JavaScript.
     pub fn holder_link_secret(&self) -> Result<HolderLinkSecret, WalletError> {
         wallet_identity::load_holder_link_secret(&self.vault)
+    }
+
+    pub fn validate_issuance_material(
+        &self,
+        kind: CredentialIssuanceKind,
+        did_document: &DidDocument,
+        definition: &IssuerDefinitionEnvelopeV1,
+        now: i64,
+    ) -> Result<(), WalletError> {
+        issuance::validate_issuer_material(kind, did_document, definition, now)
+    }
+
+    pub fn prepare_education_issuance(
+        &self,
+        did_document: &DidDocument,
+        definition: &IssuerDefinitionEnvelopeV1,
+        now: i64,
+    ) -> Result<PreparedCredentialIssuance, WalletError> {
+        issuance::prepare_issuance(
+            self,
+            CredentialIssuanceKind::Education,
+            did_document,
+            definition,
+            now,
+        )
+    }
+
+    pub fn prepare_employment_issuance(
+        &self,
+        did_document: &DidDocument,
+        definition: &IssuerDefinitionEnvelopeV1,
+        now: i64,
+    ) -> Result<PreparedCredentialIssuance, WalletError> {
+        issuance::prepare_issuance(
+            self,
+            CredentialIssuanceKind::Employment,
+            did_document,
+            definition,
+            now,
+        )
+    }
+
+    pub fn finalize_credential_issuance(
+        &self,
+        pending: PendingCredentialIssuance,
+        response_profile: &str,
+        response_definition_digest: &IssuerDefinitionDigest,
+        blind_credential_bundle: &serde_json::Value,
+    ) -> Result<String, WalletError> {
+        issuance::finalize_issuance(
+            self,
+            pending,
+            response_profile,
+            response_definition_digest,
+            blind_credential_bundle,
+        )
     }
 
     pub fn store_education_credential(
@@ -124,19 +184,45 @@ impl WalletCore {
         )
     }
 
-    /// safe metadata boundary intended for the future frontend.
+    /// Safe display metadata intended for the frontend.
     pub fn list_credential_summaries(&self) -> Result<Vec<CredentialSummary>, WalletError> {
         credential_store::credential_summaries(&self.vault)
     }
 
-    /// rust-only path used later by local proof generation.
+    /// Rust-only credential path used by local proof generation.
     pub fn load_credentials(&self) -> Result<Vec<StoredCredential>, WalletError> {
         credential_store::load_credentials(&self.vault)
     }
 
-    /// Creates the proof only after the caller has obtained explicit user
-    /// consent. Milestone 6 will place the consent screen immediately before
-    /// this Rust-only call.
+    /// Authenticates the complete request and issuer material before displaying
+    /// a consent screen.
+    #[allow(clippy::too_many_arguments)]
+    pub fn inspect_verification_request(
+        &self,
+        request: &VerifierRequestEnvelopeV1,
+        verifier_did: &DidDocument,
+        education_did: &DidDocument,
+        education_definition: &IssuerDefinitionEnvelopeV1,
+        employment_did: &DidDocument,
+        employment_definition: &IssuerDefinitionEnvelopeV1,
+        now: i64,
+    ) -> Result<VerificationRequestInspection, WalletError> {
+        request_inspection::inspect(
+            self,
+            request,
+            verifier_did,
+            education_did,
+            education_definition,
+            employment_did,
+            employment_definition,
+            now,
+        )
+    }
+
+    /// Creates the proof only after explicit user consent.
+    ///
+    /// The resulting presentation remains in Rust and should be sent directly
+    /// to the verifier rather than returned to JavaScript.
     #[allow(clippy::too_many_arguments)]
     pub fn create_compound_presentation_after_consent(
         &self,

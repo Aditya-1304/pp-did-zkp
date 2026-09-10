@@ -1,0 +1,30 @@
+[package]
+name = "holder-wallet-tauri"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "holder_wallet_lib"
+crate-type = [
+    "staticlib",
+    "cdylib",
+    "rlib",
+]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+did-resolver = { path = "../../../crates/did-resolver" }
+domain-model = { path = "../../../crates/domain-model" }
+issuer-service = { path = "../../../crates/issuer-service" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+url.workspace = true
+uuid.workspace = true
+wallet-core = { path = "../../../crates/wallet-core" }
+zeroize.workspace = true

@@ -82,6 +82,18 @@ pub enum WalletError {
     #[error("issuer definition is not accepted by the verifier request")]
     IssuerDefinitionNotAccepted,
 
+    #[error("issuer definition does not match the requested issuance profile")]
+    IssuanceProfileMismatch,
+
+    #[error("issuer definition changed during the issuance flow")]
+    IssuerDefinitionChangedDuringIssuance,
+
+    #[error("blind issuance response profile does not match the requested credential")]
+    BlindIssuanceResponseProfileMismatch,
+
+    #[error("blind credential finalization failed")]
+    BlindCredentialFinalizationFailed,
+
     #[error("wallet does not contain a compatible {profile} credential")]
     MissingCredentialForRequest { profile: &'static str },
 

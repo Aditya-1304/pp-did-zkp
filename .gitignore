@@ -32,3 +32,10 @@ issuer-state/
 *.swo
 
 mile*.md
+
+# Holder wallet frontend
+**/node_modules/
+**/dist/
+**/.vite/
+**/src-tauri/gen/
+npm-debug.log*
