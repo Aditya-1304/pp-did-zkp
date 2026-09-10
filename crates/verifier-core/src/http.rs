@@ -110,18 +110,28 @@ impl From<VerifierCoreError> for ApiError {
                 code: "REQUEST_NOT_FOUND",
                 message: "verification request was not found",
             },
-            VerifierCoreError::RequestExpired => Self {
+            VerifierCoreError::RequestAlreadyUsed
+            | VerifierCoreError::RequestNotIssued {
+                status: domain_model::RequestStatus::Consumed,
+            } => Self {
+                status: StatusCode::CONFLICT,
+                code: "REQUEST_ALREADY_CONSUMED",
+                message: "verification request has already been consumed",
+            },
+            VerifierCoreError::RequestNotIssued {
+                status: domain_model::RequestStatus::Expired,
+            }
+            | VerifierCoreError::RequestExpired => Self {
                 status: StatusCode::GONE,
                 code: "REQUEST_EXPIRED",
                 message: "verification request has expired",
             },
-            VerifierCoreError::RequestAlreadyUsed | VerifierCoreError::RequestNotIssued { .. } => {
-                Self {
-                    status: StatusCode::CONFLICT,
-                    code: "REQUEST_ALREADY_USED",
-                    message: "verification request is no longer usable",
-                }
-            }
+            VerifierCoreError::RequestNotIssued {
+                status: domain_model::RequestStatus::Issued,
+            } => Self::bad_request(
+                "INVALID_REQUEST",
+                "verification request is in an invalid state",
+            ),
             VerifierCoreError::RequestContextMismatch => Self::bad_request(
                 "REQUEST_CONTEXT_MISMATCH",
                 "presentation context does not match stored request",
@@ -151,14 +161,54 @@ impl From<VerifierCoreError> for ApiError {
                 code: "PRESENTATION_CRYPTO_INVALID",
                 message: "cryptographic presentation verification failed",
             },
+            VerifierCoreError::RequestAuth(request_auth::RequestAuthError::RequestExpired) => {
+                Self {
+                    status: StatusCode::GONE,
+                    code: "REQUEST_EXPIRED",
+                    message: "verification request has expired",
+                }
+            }
+            VerifierCoreError::RequestAuth(
+                request_auth::RequestAuthError::SignatureInvalid
+                | request_auth::RequestAuthError::InvalidVerificationKey
+                | request_auth::RequestAuthError::UnsupportedSignatureAlgorithm
+                | request_auth::RequestAuthError::VerificationMethodVerifierMismatch
+                | request_auth::RequestAuthError::VerifierDidMismatch,
+            ) => Self::bad_request(
+                "VERIFIER_SIGNATURE_INVALID",
+                "verifier request authentication failed",
+            ),
+            VerifierCoreError::RequestAuth(request_auth::RequestAuthError::Did(_)) => {
+                Self::bad_request(
+                    "VERIFIER_DID_RESOLUTION_FAILED",
+                    "verifier DID authentication failed",
+                )
+            }
             VerifierCoreError::RequestAuth(_) => Self::bad_request(
-                "REQUEST_AUTHENTICATION_FAILED",
-                "stored or submitted request authentication failed",
+                "INVALID_REQUEST",
+                "verification request authentication failed",
             ),
             VerifierCoreError::IssuerMaterialInvalid => Self::bad_request(
-                "ISSUER_DEFINITION_AUTHENTICATION_FAILED",
-                "issuer credential definition authentication failed",
+                "ISSUER_DEFINITION_INVALID",
+                "issuer credential definition is invalid",
             ),
+            VerifierCoreError::TrustedIssuerUnavailable => Self {
+                status: StatusCode::FORBIDDEN,
+                code: "ISSUER_NOT_TRUSTED",
+                message: "a required issuer is not currently trusted",
+            },
+            VerifierCoreError::Protocol(protocol::ProtocolError::UnsupportedProofProfile {
+                ..
+            }) => Self::bad_request("UNSUPPORTED_PROOF_PROFILE", "proof profile is unsupported"),
+            VerifierCoreError::Protocol(protocol::ProtocolError::UnsupportedRequestVersion {
+                ..
+            }) => Self::bad_request(
+                "INVALID_REQUEST",
+                "verification request version is unsupported",
+            ),
+            VerifierCoreError::Protocol(_) => {
+                Self::bad_request("INVALID_REQUEST", "verification protocol input is invalid")
+            }
             _ => Self {
                 status: StatusCode::INTERNAL_SERVER_ERROR,
                 code: "INTERNAL_ERROR",
@@ -196,4 +246,67 @@ fn unix_seconds() -> Result<i64, ApiError> {
         code: "INTERNAL_ERROR",
         message: "system clock is unavailable",
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use crypto_adapter::CryptoAdapterError;
+
+    #[test]
+    fn replay_has_stable_consumed_error_code() {
+        let error = ApiError::from(VerifierCoreError::RequestAlreadyUsed);
+
+        assert_eq!(error.status, StatusCode::CONFLICT,);
+
+        assert_eq!(error.code, "REQUEST_ALREADY_CONSUMED",);
+    }
+
+    #[test]
+    fn oversized_presentation_has_stable_error_code() {
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationTooLarge,
+        ));
+
+        assert_eq!(error.status, StatusCode::PAYLOAD_TOO_LARGE,);
+
+        assert_eq!(error.code, "PRESENTATION_TOO_LARGE",);
+    }
+
+    #[test]
+    fn malformed_presentation_has_stable_error_code() {
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationDeserializationFailed,
+        ));
+
+        assert_eq!(error.code, "PRESENTATION_DESERIALIZATION_FAILED",);
+    }
+
+    #[test]
+    fn structurally_invalid_presentation_has_stable_error_code() {
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationStructureInvalid,
+        ));
+
+        assert_eq!(error.code, "PRESENTATION_STRUCTURE_INVALID",);
+    }
+
+    #[test]
+    fn invalid_crypto_has_stable_error_code() {
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationCryptoInvalid,
+        ));
+
+        assert_eq!(error.code, "PRESENTATION_CRYPTO_INVALID",);
+    }
+
+    #[test]
+    fn unavailable_trusted_issuer_has_stable_error_code() {
+        let error = ApiError::from(VerifierCoreError::TrustedIssuerUnavailable);
+
+        assert_eq!(error.status, StatusCode::FORBIDDEN,);
+
+        assert_eq!(error.code, "ISSUER_NOT_TRUSTED",);
+    }
 }
