@@ -12,12 +12,14 @@ mod errors;
 pub mod issuer_definition_digest;
 pub mod request_digest;
 pub mod request_validation;
+mod revocation_state;
 pub mod statement_ids;
 pub mod wire;
 
 pub use canonicalization::{
-    canonicalize_issuer_definition_v1, canonicalize_request_v1,
+    canonicalize_issuer_definition_v1, canonicalize_request_v1, canonicalize_revocation_state_v1,
     validate_issuer_definition_jcs_integers, validate_jcs_integer, validate_request_jcs_integers,
+    validate_revocation_state_jcs_integers,
 };
 
 pub use domain_separation::{range_blinder_generator_domain, range_message_generator_domain};
@@ -32,8 +34,14 @@ pub use request_digest::{
 
 pub use request_validation::validate_request_v1;
 
+pub use revocation_state::{
+    RevocationStateDigest, revocation_presentation_schema_id, revocation_state_digest,
+    validated_revocation_state_digest,
+};
+
 pub use statement_ids::{
-    CORE_STATEMENT_COUNT, EQ_HOLDER_LINK_SECRET, RangeLogicalName, SIG_EDUCATION, SIG_EMPLOYMENT,
+    CORE_STATEMENT_COUNT, EQ_HOLDER_LINK_SECRET, REVOCATION_EDUCATION, REVOCATION_EMPLOYMENT,
+    REVOCATION_STATEMENT_COUNT, RangeLogicalName, SIG_EDUCATION, SIG_EMPLOYMENT,
 };
 
 pub use wire::{

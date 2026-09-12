@@ -69,4 +69,7 @@ pub enum VerifierCoreError {
 
     #[error("verifier filesystem operation failed")]
     Io(#[from] io::Error),
+
+    #[error("authenticated revocation state is invalid")]
+    RevocationStateInvalid,
 }

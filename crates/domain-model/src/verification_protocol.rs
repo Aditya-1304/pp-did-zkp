@@ -76,6 +76,8 @@ pub struct PredicateVerificationResultV1 {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum RevocationStatus {
     NotChecked,
+
+    NonRevoked,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

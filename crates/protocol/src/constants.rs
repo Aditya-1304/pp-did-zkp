@@ -98,3 +98,33 @@ pub const VERIFICATION_RESULT_VERSION: &str = "PPDIDZKP-VERIFICATION-RESULT-V1";
 
 /// mandatory core does not claim active non-revocation.
 pub const CORE_REVOCATION_STATUS: &str = "NOT_CHECKED";
+
+// ============================================================
+// Milestone-9 optional revocation extension
+// ============================================================
+
+/// Signed dynamic accumulator state format.
+///
+/// This is intentionally separate from the frozen issuer
+/// credential-definition version because credential definitions
+/// remain static while revocation state changes over time.
+pub const REVOCATION_STATE_VERSION: &str = "PPDIDZKP-REVOCATION-STATE-V1";
+
+/// Domain separation for the SHA-256 digest of a canonical
+/// RevocationStateV1 object.
+pub const REVOCATION_STATE_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-REVOCATION-STATE-V1\0";
+
+pub const REVOCATION_STATE_DIGEST_BYTES: usize = 32;
+
+/// Pinned vb20/BLS12-381 accumulator encoding.
+pub const REVOCATION_ACCUMULATOR_BYTES: usize = 48;
+
+/// Domain separation for the optional B7 presentation schema.
+///
+/// B7 must be transcript-bound not only to the verification
+/// request, but also to the exact authenticated accumulator
+/// states selected by the verifier.
+pub const REVOCATION_PRESENTATION_SCHEMA_DOMAIN: &[u8] =
+    b"PPDIDZKP-REVOCATION-PRESENTATION-SCHEMA-V1\0";
+
+pub const REVOCATION_PRESENTATION_SCHEMA_ID_PREFIX: &str = "ppdidzkp:revocation:v1:";

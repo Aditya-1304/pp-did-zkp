@@ -70,4 +70,25 @@ pub enum IssuerDefinitionError {
 
     #[error("internal issuer-definition invariant failed")]
     InternalInvariant,
+
+    #[error("unsupported revocation-state version: {found}")]
+    UnsupportedRevocationStateVersion { found: String },
+
+    #[error("revocation-state sequence number is invalid: {sequence_number}")]
+    InvalidRevocationStateSequence { sequence_number: i64 },
+
+    #[error("revocation-state timestamp is invalid: {updated_at}")]
+    InvalidRevocationStateTimestamp { updated_at: i64 },
+
+    #[error("revocation state belongs to a different issuer definition")]
+    RevocationStateDefinitionMismatch,
+
+    #[error("revocation state is dated in the future")]
+    RevocationStateFromFuture,
+
+    #[error("revocation-state sequence rolled backwards from {previous} to {candidate}")]
+    RevocationStateRollback { previous: i64, candidate: i64 },
+
+    #[error("conflicting revocation states use the same sequence number")]
+    RevocationStateSequenceConflict,
 }

@@ -4,7 +4,7 @@
 //! across implementations. integer-valued data is therefore constrained to the
 //! project's exact jcs-safe range before rfc 8785 serialization.
 
-use domain_model::{IssuerCredentialDefinitionV1, VerificationRequestV1};
+use domain_model::{IssuerCredentialDefinitionV1, RevocationStateV1, VerificationRequestV1};
 
 use serde_json::Value;
 
@@ -79,6 +79,30 @@ pub fn canonicalize_issuer_definition_v1(
     validate_issuer_definition_jcs_integers(definition)?;
 
     serde_json_canonicalizer::to_vec(definition).map_err(|_| ProtocolError::CanonicalizationFailed)
+}
+
+/// Validates integer-valued members of the signed dynamic
+/// revocation-state body before RFC 8785 canonicalization.
+pub fn validate_revocation_state_jcs_integers(
+    state: &RevocationStateV1,
+) -> Result<(), ProtocolError> {
+    validate_jcs_integer("revocation_state.sequence_number", state.sequence_number)?;
+
+    validate_jcs_integer("revocation_state.updated_at", state.updated_at)?;
+
+    Ok(())
+}
+
+/// Serializes the signed revocation-state body into its exact
+/// RFC 8785 representation.
+///
+/// The signature and digest envelope are intentionally excluded.
+pub fn canonicalize_revocation_state_v1(
+    state: &RevocationStateV1,
+) -> Result<Vec<u8>, ProtocolError> {
+    validate_revocation_state_jcs_integers(state)?;
+
+    serde_json_canonicalizer::to_vec(state).map_err(|_| ProtocolError::CanonicalizationFailed)
 }
 
 /// checks every json number inside the opaque issuer-public snapshot.

@@ -59,4 +59,7 @@ pub enum ProtocolError {
 
     #[error("protocol object canonicalization failed")]
     CanonicalizationFailed,
+
+    #[error("revocation state digest does not match canonical revocation state body")]
+    RevocationStateDigestMismatch,
 }

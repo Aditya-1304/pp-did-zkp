@@ -31,7 +31,7 @@ issuer-state/
 *.swp
 *.swo
 
-# mile*.md
+mile*.md
 
 # Holder wallet frontend
 **/node_modules/

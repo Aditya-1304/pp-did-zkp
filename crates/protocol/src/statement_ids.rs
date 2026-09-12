@@ -16,6 +16,17 @@ pub const EQ_HOLDER_LINK_SECRET: &str = "eq.holder_link_secret";
 /// exact number of statements in the mandatory compound v1 relation.
 pub const CORE_STATEMENT_COUNT: usize = 15;
 
+/// Optional M9 non-revocation proof for the education credential.
+pub const REVOCATION_EDUCATION: &str = "revocation.education";
+
+/// Optional M9 non-revocation proof for the employment credential.
+pub const REVOCATION_EMPLOYMENT: &str = "revocation.employment";
+
+/// Core relation = 15 statements.
+///
+/// M9 B7 appends exactly two revocation statements.
+pub const REVOCATION_STATEMENT_COUNT: usize = CORE_STATEMENT_COUNT + 2;
+
 /// one of the six numeric claims that receives a commitment and range proof.
 ///
 /// using an enum makes it impossible for the compiler to accidentally invent a

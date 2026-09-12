@@ -135,4 +135,22 @@ pub enum CryptoAdapterError {
 
     #[error("full-disclosure policy evaluation failed")]
     FullDisclosurePolicyUnsatisfied,
+
+    #[error("revocation registry mutation failed")]
+    RevocationMutationFailed,
+
+    #[error("credential is revoked or does not belong to the issuer active revocation set")]
+    CredentialRevoked,
+
+    #[error("credential revocation witness refresh failed")]
+    RevocationWitnessRefreshFailed,
+
+    #[error("revocation accumulator encoding is invalid")]
+    RevocationAccumulatorInvalid,
+
+    #[error("{slot} revocation state does not belong to an accepted issuer definition")]
+    RevocationDefinitionNotAccepted { slot: &'static str },
+
+    #[error("{slot} credential does not contain a witness for the selected revocation state")]
+    CredentialRevocationStateMismatch { slot: &'static str },
 }

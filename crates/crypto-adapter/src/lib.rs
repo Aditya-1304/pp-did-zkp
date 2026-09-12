@@ -16,6 +16,7 @@ mod errors;
 mod issuer;
 mod issuer_public;
 mod presentation;
+mod revocation;
 mod statement_compiler;
 
 pub use benchmark::{
@@ -39,9 +40,15 @@ pub use issuer::{
 
 pub use issuer_public::BbsIssuerPublic;
 
-pub use statement_compiler::{CompiledPresentationSchema, compile_presentation_schema};
-
 pub use presentation::{
     DecodedPresentation, create_compound_presentation, decode_presentation_bounded,
     verify_decoded_presentation,
 };
+
+pub use revocation::{
+    compile_revocation_presentation_schema, create_revocation_checked_presentation,
+    current_revocation_accumulator, refresh_credential_revocation_witness, revoke_revocation_id,
+    verify_revocation_checked_presentation,
+};
+
+pub use statement_compiler::{CompiledPresentationSchema, compile_presentation_schema};

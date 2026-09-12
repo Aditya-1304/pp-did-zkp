@@ -7,8 +7,8 @@ use std::{
 
 use credential_profiles::{education, employment_income};
 use crypto_adapter::{
-    BbsIssuerPublic, compile_presentation_schema, decode_presentation_bounded,
-    verify_decoded_presentation,
+    BbsIssuerPublic, compile_presentation_schema, compile_revocation_presentation_schema,
+    decode_presentation_bounded, verify_decoded_presentation,
 };
 use did_resolver::{
     DidDocument, VerificationMethod, VerificationRelationship, VerificationRelationshipEntry,
@@ -18,10 +18,13 @@ use domain_model::{
     HolderBindingVerificationResultV1, IssuerDefinitionEnvelopeV1, IssuerVerificationResultV1,
     PolicyId, PolicyVersion, PredicateVerificationResultV1, PresentationEnvelopeV1, ProofProfileId,
     RequestId, RequestNonce, RequestStatus, RequestVerificationResultV1, RequestVersion,
-    RevocationStatus, VerificationMethodId, VerificationPolicyV1, VerificationRequestStateV1,
-    VerificationRequestV1, VerificationResultV1, VerifierContextV1, VerifierRequestEnvelopeV1,
+    RevocationStateEnvelopeV1, RevocationStatus, VerificationMethodId, VerificationPolicyV1,
+    VerificationRequestStateV1, VerificationRequestV1, VerificationResultV1, VerifierContextV1,
+    VerifierRequestEnvelopeV1,
 };
-use issuer_definition::{Ed25519SigningKey, authenticate_issuer_definition};
+use issuer_definition::{
+    Ed25519SigningKey, authenticate_issuer_definition, authenticate_revocation_state,
+};
 use rand_core::{OsRng, RngCore};
 use request_auth::{authenticate_verifier_request, sign_verifier_request};
 use trust_policy::{TrustDecision, TrustRegistry, TrustStatus, TrustedIssuerDefinition};
@@ -357,19 +360,54 @@ impl VerifierCore {
 
     /// Verifies against the stored request and atomically consumes only a
     /// successful, trusted presentation.
+    /// Frozen mandatory-core verification.
+    ///
+    /// Revocation remains explicitly NOT_CHECKED.
     pub fn verify_presentation(
         &self,
         envelope: &PresentationEnvelopeV1,
         now: i64,
     ) -> Result<VerificationResultV1, VerifierCoreError> {
+        self.verify_presentation_internal(envelope, now, None)
+    }
+
+    /// Optional Milestone-9 B7 verification.
+    ///
+    /// Both dynamic states must authenticate under their
+    /// corresponding issuer DID assertionMethod before the
+    /// non-revocation statements are even compiled.
+    pub fn verify_presentation_with_revocation(
+        &self,
+        envelope: &PresentationEnvelopeV1,
+        education_state: &RevocationStateEnvelopeV1,
+        employment_state: &RevocationStateEnvelopeV1,
+        now: i64,
+    ) -> Result<VerificationResultV1, VerifierCoreError> {
+        self.verify_presentation_internal(envelope, now, Some((education_state, employment_state)))
+    }
+
+    fn verify_presentation_internal(
+        &self,
+        envelope: &PresentationEnvelopeV1,
+        now: i64,
+        revocation_states: Option<(&RevocationStateEnvelopeV1, &RevocationStateEnvelopeV1)>,
+    ) -> Result<VerificationResultV1, VerifierCoreError> {
         let stored = self.inner.requests.load(&envelope.request_id, now)?;
+
         match stored.status {
             RequestStatus::Issued => {}
-            RequestStatus::Consumed => return Err(VerifierCoreError::RequestAlreadyUsed),
-            RequestStatus::Expired => return Err(VerifierCoreError::RequestExpired),
+
+            RequestStatus::Consumed => {
+                return Err(VerifierCoreError::RequestAlreadyUsed);
+            }
+
+            RequestStatus::Expired => {
+                return Err(VerifierCoreError::RequestExpired);
+            }
         }
 
         let request = &stored.envelope.request;
+
         if envelope.version != protocol::constants::PRESENTATION_ENVELOPE_VERSION
             || envelope.request_digest != stored.envelope.request_digest
             || envelope.proof_profile != request.proof_profile
@@ -378,12 +416,14 @@ impl VerifierCore {
         }
 
         authenticate_verifier_request(&stored.envelope, &self.inner.did_document, now)?;
+
         authenticate_issuer_definition(
             &self.inner.education.definition,
             &self.inner.education.did_document,
             now,
         )
         .map_err(|_| VerifierCoreError::IssuerMaterialInvalid)?;
+
         authenticate_issuer_definition(
             &self.inner.employment.definition,
             &self.inner.employment.did_document,
@@ -410,35 +450,81 @@ impl VerifierCore {
             &self.inner.education.definition.definition_digest,
             now,
         );
+
         let employment_trust = self.inner.trust.evaluate(
             &self.inner.employment.definition.definition,
             &self.inner.employment.definition.definition_digest,
             now,
         );
-        let schema = compile_presentation_schema(
-            &self.inner.education.public,
-            &self.inner.employment.public,
-            request,
-        )?;
+
+        let (schema, revocation_status) =
+            if let Some((education_state, employment_state)) = revocation_states {
+                authenticate_revocation_state(
+                    education_state,
+                    &self.inner.education.did_document,
+                    &self.inner.education.definition.definition_digest,
+                    now,
+                )
+                .map_err(|_| VerifierCoreError::RevocationStateInvalid)?;
+
+                authenticate_revocation_state(
+                    employment_state,
+                    &self.inner.employment.did_document,
+                    &self.inner.employment.definition.definition_digest,
+                    now,
+                )
+                .map_err(|_| VerifierCoreError::RevocationStateInvalid)?;
+
+                (
+                    compile_revocation_presentation_schema(
+                        &self.inner.education.public,
+                        &self.inner.employment.public,
+                        request,
+                        education_state,
+                        employment_state,
+                    )?,
+                    RevocationStatus::NonRevoked,
+                )
+            } else {
+                (
+                    compile_presentation_schema(
+                        &self.inner.education.public,
+                        &self.inner.employment.public,
+                        request,
+                    )?,
+                    RevocationStatus::NotChecked,
+                )
+            };
+
         let presentation = decode_presentation_bounded(
             &envelope.version,
             envelope.proof_profile.as_str(),
             &envelope.presentation,
             &schema,
         )?;
+
         verify_decoded_presentation(&presentation, &schema, request)?;
 
         let education_trusted = education_trust.is_trusted();
+
         let employment_trusted = employment_trust.is_trusted();
+
         let trusted = education_trusted && employment_trusted;
+
         let mut reason_codes = Vec::new();
+
         if !education_trusted {
             reason_codes.push("EDUCATION_ISSUER_NOT_TRUSTED".to_owned());
         }
+
         if !employment_trusted {
             reason_codes.push("EMPLOYMENT_ISSUER_NOT_TRUSTED".to_owned());
         }
+
+        // All hidden predicates were successfully verified as
+        // part of the composite cryptographic relation.
         let policy_satisfied = true;
+
         let overall = trusted && policy_satisfied;
 
         if overall && !self.inner.requests.consume(&request.request_id, now)? {
@@ -447,29 +533,44 @@ impl VerifierCore {
 
         Ok(VerificationResultV1 {
             version: protocol::constants::VERIFICATION_RESULT_VERSION.to_owned(),
+
             request: RequestVerificationResultV1 {
                 authenticated: true,
+
                 fresh: true,
+
                 not_expired: true,
+
                 not_previously_consumed: true,
             },
+
             cryptographic_proof_valid: true,
+
             issuers: vec![
                 issuer_result("education", education_trusted),
                 issuer_result("employment", employment_trusted),
             ],
+
             holder_binding: HolderBindingVerificationResultV1 {
                 same_hidden_binding: true,
             },
+
             predicates: PredicateVerificationResultV1 {
                 minimum_education_level: true,
+
                 minimum_income: true,
+
                 education_currently_valid: true,
+
                 employment_currently_valid: true,
             },
-            revocation_status: RevocationStatus::NotChecked,
+
+            revocation_status,
+
             policy_satisfied,
+
             overall,
+
             reason_codes,
         })
     }

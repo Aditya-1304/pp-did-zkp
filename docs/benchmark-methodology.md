@@ -218,6 +218,115 @@ For measured distributions the summary reports:
 - minimum
 - maximum
 - population standard deviation
+# Milestone 9 — Optional Privacy-Preserving Revocation Benchmark
+
+The mandatory core continues to report:
+
+`revocation_status = NOT_CHECKED`
+
+Milestone 9 introduces a separate B7 comparison relation.
+
+## B5
+
+The frozen production compound relation:
+
+- education signature proof
+- employment signature proof
+- hidden holder-link equality
+- hidden ISCED range
+- hidden income range
+- four hidden validity ranges
+
+No non-revocation statement is included.
+
+## B7
+
+B5 plus:
+
+- hidden education revocation-membership proof
+- hidden employment revocation-membership proof
+
+The proof is compiled against authenticated dynamic accumulator state for both credential definitions.
+
+The B7 schema identifier is bound to:
+
+- the complete VerificationRequestV1 digest
+- the education RevocationStateV1 digest
+- the employment RevocationStateV1 digest
+
+A B7 proof generated against an older accumulator therefore does not verify under a newer selected revocation state.
+
+## Revocation state
+
+Revocation state is dynamic and does not modify the frozen issuer credential definition.
+
+Each state contains:
+
+- version
+- issuer-definition digest
+- sequence number
+- update timestamp
+- accumulator
+- issuer DID assertion verification method
+
+The issuer signs the RFC 8785 canonical state digest using its DID assertionMethod key.
+
+## Witness update
+
+The pinned anonymous-credential backend invalidates existing membership witnesses whenever the relevant accumulator changes after revocation.
+
+For an active credential, the issuer can regenerate a witness under the new accumulator.
+
+For a revoked credential, witness regeneration fails.
+
+Witness-update time is benchmarked independently from proof creation and proof verification.
+
+The project does not claim that this benchmark helper defines a standardized interoperable holder-to-issuer witness-refresh transport. It measures the cryptographic primitive exposed by the pinned backend.
+
+## Mandatory M9 measurements
+
+For every measured sample record:
+
+- B5 proof generation time
+- B7 proof generation time
+- B5 verification time
+- B7 verification time
+- B5 serialized proof size
+- B7 serialized proof size
+- active-credential witness-update time
+
+Derived summary values include:
+
+- B7 minus B5 median generation overhead
+- B7 minus B5 median verification overhead
+- B7 minus B5 median serialized-size overhead
+
+## Security acceptance
+
+Before interpreting benchmark numbers the implementation must establish:
+
+1. an active credential proves non-revocation against current authenticated state;
+2. an active credential can receive a refreshed witness after an unrelated credential is revoked;
+3. a revoked credential cannot obtain a fresh witness;
+4. a revoked/stale credential cannot create a current B7 proof;
+5. a proof made under an older revocation state cannot verify under a newer state;
+6. modified signed revocation state fails authentication;
+7. a DID key not authorized for assertionMethod cannot authenticate revocation state;
+8. previously observed sequence numbers cannot be rolled backwards.
+
+## Benchmark configuration
+
+Final measurements use the same methodology as Milestone 8:
+
+- release build;
+- minimum five warmups;
+- normally 100 measured operations;
+- minimum three complete repetitions;
+- raw machine-readable samples written before summaries;
+- no pre-invented performance threshold.
+
+The benchmark measures overhead. It does not declare a target result before measurement.
+
 
 ## Environment capture
 
@@ -248,4 +357,3 @@ Milestone 8 defines no latency, memory, or proof-size pass threshold.
 Measured results are research evidence.
 
 The archived Iteration-4 measurements are historical reference data rather than success criteria for the production implementation.
-
