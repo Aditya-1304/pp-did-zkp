@@ -1,0 +1,38 @@
+{
+  "manifest_version": "PPDIDZKP-BENCHMARK-ENVIRONMENT-V1",
+  "captured_at_unix_seconds": 1789107539,
+  "cpu_model": "13th Gen Intel(R) Core(TM) i7-13620H",
+  "physical_cores": 10,
+  "logical_cores": 16,
+  "ram_kib": 16052060,
+  "os_kernel": "Linux 7.2.3-arch1-2 x86_64 GNU/Linux",
+  "rust_version": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "rust_version_verbose": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2",
+  "cargo_version": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "project_git_sha": "b256f20c4e9cdda66cb5b224524997f75826cc66",
+  "project_git_dirty": true,
+  "backend_revision": "691297a7f9ffcc1f51a5d30741086402d64544c9",
+  "cargo_lock_sha256": "470998d8bb1c967784a89018138fd0f360e974132238304577b30b458f621048",
+  "build_profile": "release",
+  "proof_serialization": "serde_bare",
+  "presentation_transport": "strict unpadded base64url over serde_bare",
+  "core_revocation_status": "NOT_CHECKED",
+  "b7_status": "NOT_RUN_OPTIONAL_CORE_REVOCATION_NOT_IMPLEMENTED",
+  "rss_measurement": "/proc/self/status VmRSS sampled every 1000 us",
+  "wallet_kdf": {
+    "algorithm": "ARGON2ID-V1",
+    "salt_bytes": 16,
+    "memory_kib": 65536,
+    "iterations": 3,
+    "parallelism": 4,
+    "output_bytes": 32
+  },
+  "configuration": {
+    "warmups": 5,
+    "samples": 100,
+    "repeats": 3,
+    "rss_sample_interval_us": 1000,
+    "reduced_sample_reason": null,
+    "external_did_web": null
+  }
+}

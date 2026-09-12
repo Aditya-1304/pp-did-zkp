@@ -12,7 +12,8 @@ pub(crate) const KDF_SALT_BYTES: usize = 16;
 
 pub(crate) const VAULT_KEY_BYTES: usize = 32;
 
-/// rfc 9106 second recommended profile retained by the frozen project design.
+/// RFC 9106 second recommended profile retained by
+/// the frozen project design.
 pub(crate) const KDF_MEMORY_KIB: u32 = 65_536;
 
 pub(crate) const KDF_ITERATIONS: u32 = 3;
@@ -20,6 +21,37 @@ pub(crate) const KDF_ITERATIONS: u32 = 3;
 pub(crate) const KDF_PARALLELISM: u32 = 4;
 
 pub(crate) const KDF_OUTPUT_BYTES: u32 = 32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WalletKdfParameters {
+    pub algorithm: &'static str,
+
+    pub salt_bytes: usize,
+
+    pub memory_kib: u32,
+
+    pub iterations: u32,
+
+    pub parallelism: u32,
+
+    pub output_bytes: u32,
+}
+
+pub fn wallet_kdf_parameters() -> WalletKdfParameters {
+    WalletKdfParameters {
+        algorithm: KDF_ALGORITHM,
+
+        salt_bytes: KDF_SALT_BYTES,
+
+        memory_kib: KDF_MEMORY_KIB,
+
+        iterations: KDF_ITERATIONS,
+
+        parallelism: KDF_PARALLELISM,
+
+        output_bytes: KDF_OUTPUT_BYTES,
+    }
+}
 
 pub(crate) struct VaultKey(Zeroizing<[u8; VAULT_KEY_BYTES]>);
 

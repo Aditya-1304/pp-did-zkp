@@ -13,6 +13,7 @@ members = [
     "crates/wallet-core",
     "crates/request-auth",
     "crates/verifier-core",
+    "crates/benchmark-core",
     "apps/university-issuer",
     "apps/employer-issuer",
     "apps/verifier-service",

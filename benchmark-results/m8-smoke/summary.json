@@ -1,0 +1,530 @@
+{
+  "version": "PPDIDZKP-BENCHMARK-SUMMARY-V1",
+  "scenario_summaries": [
+    {
+      "scenario": "B0",
+      "label": "full disclosure",
+      "disclosed_attributes": "education.revocation_id|education.holder_link_secret|education.isced_level|education.degree_name|education.field_of_study|education.graduation_day|education.valid_from_day|education.valid_until_day|employment.revocation_id|employment.holder_link_secret|employment.annual_income_inr|employment.employment_start_day|employment.valid_from_day|employment.valid_until_day",
+      "attributes_disclosed": 14,
+      "prove_us": {
+        "count": 15,
+        "median": 261.0,
+        "p95": 521.0,
+        "minimum": 229.0,
+        "maximum": 521.0,
+        "standard_deviation": 66.52164225940975
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 5767.0,
+        "p95": 5985.0,
+        "minimum": 5626.0,
+        "maximum": 5985.0,
+        "standard_deviation": 114.74078999592469
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 6032.0,
+        "p95": 6327.0,
+        "minimum": 5877.0,
+        "maximum": 6327.0,
+        "standard_deviation": 143.23863538398663
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 6404.0,
+        "p95": 6404.0,
+        "minimum": 6404.0,
+        "maximum": 6404.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 6404.0,
+        "p95": 6404.0,
+        "minimum": 6404.0,
+        "maximum": 6404.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11184.0,
+        "p95": 11228.0,
+        "minimum": 10680.0,
+        "maximum": 11228.0,
+        "standard_deviation": 178.36272654964156
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11184.0,
+        "p95": 11228.0,
+        "minimum": 10872.0,
+        "maximum": 11228.0,
+        "standard_deviation": 151.51830105817433
+      }
+    },
+    {
+      "scenario": "B1",
+      "label": "education proof only",
+      "disclosed_attributes": "",
+      "attributes_disclosed": 0,
+      "prove_us": {
+        "count": 15,
+        "median": 613051.0,
+        "p95": 689730.0,
+        "minimum": 595571.0,
+        "maximum": 689730.0,
+        "standard_deviation": 24133.010175552765
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 61192.0,
+        "p95": 65857.0,
+        "minimum": 59054.0,
+        "maximum": 65857.0,
+        "standard_deviation": 2033.4538390520588
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 673723.0,
+        "p95": 755338.0,
+        "minimum": 655799.0,
+        "maximum": 755338.0,
+        "standard_deviation": 25651.54080327773
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 5395.0,
+        "p95": 5395.0,
+        "minimum": 5395.0,
+        "maximum": 5395.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 4046.0,
+        "p95": 4046.0,
+        "minimum": 4046.0,
+        "maximum": 4046.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11104.0,
+        "maximum": 11256.0,
+        "standard_deviation": 60.389255850873205
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11108.0,
+        "maximum": 11256.0,
+        "standard_deviation": 59.63205700143355
+      }
+    },
+    {
+      "scenario": "B2",
+      "label": "employment proof only",
+      "disclosed_attributes": "",
+      "attributes_disclosed": 0,
+      "prove_us": {
+        "count": 15,
+        "median": 467333.0,
+        "p95": 509586.0,
+        "minimum": 459198.0,
+        "maximum": 509586.0,
+        "standard_deviation": 11874.580480262122
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 48931.0,
+        "p95": 50925.0,
+        "minimum": 46877.0,
+        "maximum": 50925.0,
+        "standard_deviation": 936.3922112733175
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 516733.0,
+        "p95": 560511.0,
+        "minimum": 507338.0,
+        "maximum": 560511.0,
+        "standard_deviation": 12558.001037674037
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 5234.0,
+        "p95": 5234.0,
+        "minimum": 5234.0,
+        "maximum": 5234.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 3925.0,
+        "p95": 3925.0,
+        "minimum": 3925.0,
+        "maximum": 3925.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11116.0,
+        "maximum": 11256.0,
+        "standard_deviation": 58.87840577551898
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11116.0,
+        "maximum": 11256.0,
+        "standard_deviation": 58.87840577551898
+      }
+    },
+    {
+      "scenario": "B3",
+      "label": "two independent proofs",
+      "disclosed_attributes": "",
+      "attributes_disclosed": 0,
+      "prove_us": {
+        "count": 15,
+        "median": 1085648.0,
+        "p95": 1155281.0,
+        "minimum": 1067389.0,
+        "maximum": 1155281.0,
+        "standard_deviation": 24969.3312297751
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 110512.0,
+        "p95": 120660.0,
+        "minimum": 107963.0,
+        "maximum": 120660.0,
+        "standard_deviation": 3107.652335767307
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 1195121.0,
+        "p95": 1267462.0,
+        "minimum": 1176052.0,
+        "maximum": 1267462.0,
+        "standard_deviation": 27023.685323968843
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 10629.0,
+        "p95": 10629.0,
+        "minimum": 10629.0,
+        "maximum": 10629.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 7971.0,
+        "p95": 7971.0,
+        "minimum": 7971.0,
+        "maximum": 7971.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11124.0,
+        "maximum": 11256.0,
+        "standard_deviation": 54.197006887424656
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11124.0,
+        "maximum": 11256.0,
+        "standard_deviation": 54.197006887424656
+      }
+    },
+    {
+      "scenario": "B4",
+      "label": "compound without equality",
+      "disclosed_attributes": "",
+      "attributes_disclosed": 0,
+      "prove_us": {
+        "count": 15,
+        "median": 1098487.0,
+        "p95": 1222968.0,
+        "minimum": 1075901.0,
+        "maximum": 1222968.0,
+        "standard_deviation": 41308.95269529624
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 110952.0,
+        "p95": 130193.0,
+        "minimum": 107736.0,
+        "maximum": 130193.0,
+        "standard_deviation": 5316.396519782507
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 1207705.0,
+        "p95": 1353161.0,
+        "minimum": 1184268.0,
+        "maximum": 1353161.0,
+        "standard_deviation": 45482.55873804815
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 10583.0,
+        "p95": 10583.0,
+        "minimum": 10583.0,
+        "maximum": 10583.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 7937.0,
+        "p95": 7937.0,
+        "minimum": 7937.0,
+        "maximum": 7937.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11128.0,
+        "maximum": 11256.0,
+        "standard_deviation": 49.95286667338412
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11256.0,
+        "minimum": 11128.0,
+        "maximum": 11256.0,
+        "standard_deviation": 49.95286667338412
+      }
+    },
+    {
+      "scenario": "B5",
+      "label": "final compound",
+      "disclosed_attributes": "",
+      "attributes_disclosed": 0,
+      "prove_us": {
+        "count": 15,
+        "median": 1086165.0,
+        "p95": 1143798.0,
+        "minimum": 1073569.0,
+        "maximum": 1143798.0,
+        "standard_deviation": 16695.768926953388
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 113304.0,
+        "p95": 116962.0,
+        "minimum": 110653.0,
+        "maximum": 116962.0,
+        "standard_deviation": 1752.6478431853395
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 1198343.0,
+        "p95": 1260760.0,
+        "minimum": 1186642.0,
+        "maximum": 1260760.0,
+        "standard_deviation": 17993.845383599608
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 10643.0,
+        "p95": 10643.0,
+        "minimum": 10643.0,
+        "maximum": 10643.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 7982.0,
+        "p95": 7982.0,
+        "minimum": 7982.0,
+        "maximum": 7982.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11260.0,
+        "minimum": 11176.0,
+        "maximum": 11260.0,
+        "standard_deviation": 33.04300228490141
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11216.0,
+        "p95": 11260.0,
+        "minimum": 11176.0,
+        "maximum": 11260.0,
+        "standard_deviation": 33.04300228490141
+      }
+    },
+    {
+      "scenario": "B6",
+      "label": "final compound with disclosed degree",
+      "disclosed_attributes": "education.degree_name",
+      "attributes_disclosed": 1,
+      "prove_us": {
+        "count": 15,
+        "median": 1077246.0,
+        "p95": 1144064.0,
+        "minimum": 1057398.0,
+        "maximum": 1144064.0,
+        "standard_deviation": 27932.680509157486
+      },
+      "verify_us": {
+        "count": 15,
+        "median": 113653.0,
+        "p95": 126329.0,
+        "minimum": 108666.0,
+        "maximum": 126329.0,
+        "standard_deviation": 4714.51457899491
+      },
+      "end_to_end_us": {
+        "count": 15,
+        "median": 1191536.0,
+        "p95": 1270393.0,
+        "minimum": 1168235.0,
+        "maximum": 1270393.0,
+        "standard_deviation": 31309.468192367767
+      },
+      "wire_bytes": {
+        "count": 15,
+        "median": 10682.0,
+        "p95": 10682.0,
+        "minimum": 10682.0,
+        "maximum": 10682.0,
+        "standard_deviation": 0.0
+      },
+      "serialized_payload_bytes": {
+        "count": 15,
+        "median": 8011.0,
+        "p95": 8011.0,
+        "minimum": 8011.0,
+        "maximum": 8011.0,
+        "standard_deviation": 0.0
+      },
+      "prove_peak_rss_kib": {
+        "count": 15,
+        "median": 11224.0,
+        "p95": 11260.0,
+        "minimum": 11180.0,
+        "maximum": 11260.0,
+        "standard_deviation": 32.095413310246606
+      },
+      "verify_peak_rss_kib": {
+        "count": 15,
+        "median": 11224.0,
+        "p95": 11260.0,
+        "minimum": 11180.0,
+        "maximum": 11260.0,
+        "standard_deviation": 32.095413310246606
+      }
+    }
+  ],
+  "issuance_summaries": [
+    {
+      "profile": "EducationCredentialV1",
+      "blind_request_us": {
+        "count": 15,
+        "median": 1337.0,
+        "p95": 2009.0,
+        "minimum": 1234.0,
+        "maximum": 2009.0,
+        "standard_deviation": 178.65567130345707
+      },
+      "blind_sign_us": {
+        "count": 15,
+        "median": 4360.0,
+        "p95": 9721.0,
+        "minimum": 4127.0,
+        "maximum": 9721.0,
+        "standard_deviation": 1356.9953082699537
+      },
+      "finalize_us": {
+        "count": 15,
+        "median": 896.0,
+        "p95": 953.0,
+        "minimum": 852.0,
+        "maximum": 953.0,
+        "standard_deviation": 30.939654526549294
+      }
+    },
+    {
+      "profile": "EmploymentIncomeCredentialV1",
+      "blind_request_us": {
+        "count": 15,
+        "median": 1383.0,
+        "p95": 1770.0,
+        "minimum": 1266.0,
+        "maximum": 1770.0,
+        "standard_deviation": 111.58582148084746
+      },
+      "blind_sign_us": {
+        "count": 15,
+        "median": 3619.0,
+        "p95": 3691.0,
+        "minimum": 3569.0,
+        "maximum": 3691.0,
+        "standard_deviation": 32.97042445721451
+      },
+      "finalize_us": {
+        "count": 15,
+        "median": 774.0,
+        "p95": 797.0,
+        "minimum": 768.0,
+        "maximum": 797.0,
+        "standard_deviation": 8.320256406305438
+      }
+    }
+  ],
+  "did_resolution_summaries": [
+    {
+      "target": "local",
+      "cache_state": "cold",
+      "latency_us": {
+        "count": 15,
+        "median": 77.0,
+        "p95": 291.0,
+        "minimum": 62.0,
+        "maximum": 291.0,
+        "standard_deviation": 57.14052852398199
+      }
+    },
+    {
+      "target": "local",
+      "cache_state": "warm",
+      "latency_us": {
+        "count": 15,
+        "median": 0.0,
+        "p95": 0.0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "standard_deviation": 0.0
+      }
+    }
+  ],
+  "wallet_unlock_us": {
+    "count": 15,
+    "median": 109839.0,
+    "p95": 114659.0,
+    "minimum": 101094.0,
+    "maximum": 114659.0,
+    "standard_deviation": 3691.380793145026
+  },
+  "b7_status": "NOT_RUN_OPTIONAL_CORE_REVOCATION_NOT_IMPLEMENTED"
+}

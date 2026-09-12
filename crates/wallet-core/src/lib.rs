@@ -39,6 +39,8 @@ pub use model::{
 
 pub use request_inspection::VerificationRequestInspection;
 
+pub use kdf::{WalletKdfParameters, wallet_kdf_parameters};
+
 pub(crate) use kdf::{
     KDF_ALGORITHM, KDF_ITERATIONS, KDF_MEMORY_KIB, KDF_OUTPUT_BYTES, KDF_PARALLELISM,
     KDF_SALT_BYTES, VaultKey, derive_vault_key, generate_salt, validate_kdf_metadata,

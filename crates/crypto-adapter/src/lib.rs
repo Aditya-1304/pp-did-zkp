@@ -10,12 +10,19 @@
 compile_error!("pp-did-zkp crypto adapter requires a 64-bit rust target");
 
 mod backend_schema;
+mod benchmark;
 mod blind_issuance;
 mod errors;
 mod issuer;
 mod issuer_public;
 mod presentation;
 mod statement_compiler;
+
+pub use benchmark::{
+    BenchmarkProofScenario, FULL_DISCLOSURE_BASELINE_VERSION, create_benchmark_presentation,
+    create_full_disclosure_baseline, verify_benchmark_presentation,
+    verify_full_disclosure_baseline,
+};
 
 pub use blind_issuance::{
     BbsCredential, BlindRequestContinuation, HolderLinkSecret, PreparedBlindRequest,

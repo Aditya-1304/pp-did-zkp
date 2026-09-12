@@ -1,0 +1,22 @@
+[package]
+name = "benchmark-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+axum.workspace = true
+clap.workspace = true
+credential-profiles = { path = "../credential-profiles" }
+crypto-adapter = { path = "../crypto-adapter" }
+did-resolver = { path = "../did-resolver" }
+domain-model = { path = "../domain-model" }
+protocol = { path = "../protocol" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+wallet-core = { path = "../wallet-core" }
+

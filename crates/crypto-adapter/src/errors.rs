@@ -120,4 +120,19 @@ pub enum CryptoAdapterError {
 
     #[error("presentation cryptographic verification failed")]
     PresentationCryptoInvalid,
+
+    #[error("full-disclosure baseline serialization failed")]
+    FullDisclosureSerializationFailed,
+
+    #[error("full-disclosure baseline deserialization failed")]
+    FullDisclosureDeserializationFailed,
+
+    #[error("full-disclosure baseline structure is invalid")]
+    FullDisclosureStructureInvalid,
+
+    #[error("full-disclosure credential signature verification failed")]
+    FullDisclosureCryptoInvalid,
+
+    #[error("full-disclosure policy evaluation failed")]
+    FullDisclosurePolicyUnsatisfied,
 }
