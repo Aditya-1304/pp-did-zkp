@@ -1,139 +1,101 @@
 import {
-  ClipboardCheck,
-  FileKey2,
-  Plus,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  Check,
+  CheckCircle2,
+  Clipboard,
+  Clock3,
+  Copy,
+  FileCheck2,
+  Loader2,
+  RefreshCw,
   ShieldCheck,
+  XCircle,
 } from "lucide-react";
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
 
-export default function Verifier() {
-  return (
-    <PageShell
-      eyebrow="VERIFIER"
-      title="Verifier portal"
-      description="Create and monitor privacy-preserving verification requests."
-    >
-      <section className="verifier-intro-card">
-        <div className="verifier-intro-icon">
-          <ShieldCheck size={26} />
-        </div>
+import {
+  createVerificationRequest,
+  getVerificationRequest,
+} from "../api/verifier";
 
-        <div>
-          <span className="eyebrow">
-            VERIFICATION
-          </span>
+import type {
+  CreateVerificationRequestInput,
+  VerificationRequestStatusResponse,
+} from "../types/verifier";
 
-          <h2>
-            Request proof, not private data
-          </h2>
+const DEFAULT_POLICY: CreateVerificationRequestInput = {
+  minimum_education_level: 6,
+  maximum_education_level: 8,
+  minimum_annual_income: 500000,
+  require_current_validity: true,
+  require_same_holder_binding: true,
+};
 
-          <p>
-            The verifier defines the policy it
-            needs to check. The holder wallet
-            later produces a zero-knowledge proof
-            against that policy.
-          </p>
-        </div>
-      </section>
+const POLL_INTERVAL_MS = 3000;
 
-      <section className="verifier-layout">
-        <article className="verifier-create-card">
-          <div className="card-heading">
-            <div>
-              <span className="eyebrow">
-                REQUEST
-              </span>
+function formatDate(
+  value: string | undefined,
+): string {
+  if (!value) {
+    return "Not available";
+  }
 
-              <h2>
-                Create verification request
-              </h2>
-            </div>
+  const date = new Date(value);
 
-            <Plus size={20} />
-          </div>
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
 
-          <p>
-            The request creation form will use
-            the existing verifier API and expose
-            only supported policy fields.
-          </p>
+  return date.toLocaleString();
+}
 
-          <div className="policy-preview">
-            <PolicyRow
-              label="Education"
-              value="ISCED 6–8"
-            />
+function formatIncome(
+  value: number | undefined,
+): string {
+  if (value === undefined) {
+    return "Not available";
+  }
 
-            <PolicyRow
-              label="Minimum income"
-              value="Configurable"
-            />
+  return `₹${value.toLocaleString("en-IN")}`;
+}
 
-            <PolicyRow
-              label="Current validity"
-              value="Required"
-            />
+function getStatusLabel(
+  status: VerificationRequestStatusResponse["status"],
+): string {
+  switch (status) {
+    case "CONSUMED":
+      return "PRESENTATION RECEIVED";
 
-            <PolicyRow
-              label="Same-holder binding"
-              value="Required"
-            />
-          </div>
+    case "EXPIRED":
+      return "EXPIRED";
 
-          <button
-            type="button"
-            className="primary-button"
-            disabled
-          >
-            Create Verification Request
-          </button>
+    case "ISSUED":
+    default:
+      return "WAITING FOR HOLDER";
+  }
+}
 
-          <span className="disabled-note">
-            API integration is added in F12.
-          </span>
-        </article>
+function getStatusTone(
+  status: VerificationRequestStatusResponse["status"],
+): "success" | "danger" | "neutral" {
+  switch (status) {
+    case "CONSUMED":
+      return "success";
 
-        <article className="verifier-status-card">
-          <div className="card-heading">
-            <div>
-              <span className="eyebrow">
-                REQUEST STATUS
-              </span>
+    case "EXPIRED":
+      return "danger";
 
-              <h2>
-                Waiting for a request
-              </h2>
-            </div>
-
-            <ClipboardCheck size={20} />
-          </div>
-
-          <div className="empty-state">
-            <div className="empty-state-icon">
-              <FileKey2 size={22} />
-            </div>
-
-            <strong>
-              No active request
-            </strong>
-
-            <p>
-              Create a verification request to
-              receive a request ID and monitor
-              the holder's response.
-            </p>
-
-            <StatusBadge
-              label="WAITING"
-              tone="warning"
-            />
-          </div>
-        </article>
-      </section>
-    </PageShell>
-  );
+    case "ISSUED":
+    default:
+      return "neutral";
+  }
 }
 
 function PolicyRow({
@@ -144,10 +106,789 @@ function PolicyRow({
   value: string;
 }) {
   return (
-    <div className="policy-preview-row">
+    <div className="verifier-policy-row">
       <span>{label}</span>
-
       <strong>{value}</strong>
     </div>
+  );
+}
+
+function RequestDetails({
+  request,
+}: {
+  request: VerificationRequestStatusResponse;
+}) {
+  return (
+    <div className="verifier-request-details">
+      <div className="verifier-request-id-card">
+        <span className="verifier-label">
+          Verification Request ID
+        </span>
+
+        <code>{request.request_id}</code>
+      </div>
+
+      <div className="verifier-detail-grid">
+        <div className="verifier-detail-card">
+          <span>Created</span>
+          <strong>
+            {formatDate(request.created_at)}
+          </strong>
+        </div>
+
+        <div className="verifier-detail-card">
+          <span>Expires</span>
+          <strong>
+            {formatDate(request.expires_at)}
+          </strong>
+        </div>
+
+        <div className="verifier-detail-card">
+          <span>Verifier DID</span>
+
+          <code>
+            {request.verifier_did ??
+              "Not available"}
+          </code>
+        </div>
+
+        <div className="verifier-detail-card">
+          <span>Audience</span>
+
+          <code>
+            {request.audience ??
+              "Not available"}
+          </code>
+        </div>
+      </div>
+
+      <div className="verifier-policy-card">
+        <div className="verifier-policy-heading">
+          <ShieldCheck size={18} />
+
+          <div>
+            <strong>Verification Policy</strong>
+
+            <span>
+              These requirements are stored in the
+              verifier request.
+            </span>
+          </div>
+        </div>
+
+        <div className="verifier-policy-list">
+          <PolicyRow
+            label="Education"
+            value={
+              request.policy
+                ? `ISCED ${request.policy.minimum_education_level}-${request.policy.maximum_education_level}`
+                : "Configured by verifier"
+            }
+          />
+
+          <PolicyRow
+            label="Minimum annual income"
+            value={
+              request.policy
+                ? formatIncome(
+                    request.policy
+                      .minimum_annual_income,
+                  )
+                : "Configured by verifier"
+            }
+          />
+
+          <PolicyRow
+            label="Current validity"
+            value={
+              request.policy
+                ? request.policy
+                    .require_current_validity
+                  ? "Required"
+                  : "Not required"
+                : "Configured by verifier"
+            }
+          />
+
+          <PolicyRow
+            label="Same-holder binding"
+            value={
+              request.policy
+                ? request.policy
+                    .require_same_holder_binding
+                  ? "Required"
+                  : "Not required"
+                : "Configured by verifier"
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Verifier() {
+  const [policy, setPolicy] =
+    useState<CreateVerificationRequestInput>(
+      DEFAULT_POLICY,
+    );
+
+  const [request, setRequest] =
+    useState<VerificationRequestStatusResponse | null>(
+      null,
+    );
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [polling, setPolling] =
+    useState(false);
+
+  const [error, setError] =
+    useState<string | null>(null);
+
+  const [copied, setCopied] =
+    useState(false);
+
+  const pollTimer =
+    useRef<number | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollTimer.current !== null) {
+      window.clearInterval(
+        pollTimer.current,
+      );
+
+      pollTimer.current = null;
+    }
+
+    setPolling(false);
+  }, []);
+
+  const refreshRequest = useCallback(
+    async (requestId: string) => {
+      try {
+        const updated =
+          await getVerificationRequest(
+            requestId,
+          );
+
+        setRequest(updated);
+
+        if (
+          updated.status === "CONSUMED" ||
+          updated.status === "EXPIRED"
+        ) {
+          stopPolling();
+        }
+
+        return updated;
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to retrieve verification request.";
+
+        setError(message);
+
+        return null;
+      }
+    },
+    [stopPolling],
+  );
+
+  const startPolling = useCallback(
+    (requestId: string) => {
+      stopPolling();
+
+      setPolling(true);
+
+      pollTimer.current =
+        window.setInterval(() => {
+          void refreshRequest(requestId);
+        }, POLL_INTERVAL_MS);
+    },
+    [refreshRequest, stopPolling],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (pollTimer.current !== null) {
+        window.clearInterval(
+          pollTimer.current,
+        );
+      }
+    };
+  }, []);
+
+  const handleCreateRequest =
+    async () => {
+      setLoading(true);
+      setError(null);
+      setCopied(false);
+
+      stopPolling();
+
+      try {
+        const created =
+          await createVerificationRequest(
+            policy,
+          );
+
+        setRequest(created);
+
+        if (
+          created.status === "ISSUED"
+        ) {
+          startPolling(
+            created.request_id,
+          );
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to create verification request.";
+
+        setError(message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+  const handleRefresh = async () => {
+    if (!request) {
+      return;
+    }
+
+    setError(null);
+
+    await refreshRequest(
+      request.request_id,
+    );
+  };
+
+  const handleCopy = async () => {
+    if (!request) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(
+        request.request_id,
+      );
+
+      setCopied(true);
+
+      window.setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch {
+      setError(
+        "Unable to copy the request ID.",
+      );
+    }
+  };
+
+  const handleCreateAnother = () => {
+    stopPolling();
+    setRequest(null);
+    setError(null);
+    setCopied(false);
+  };
+
+  const requestExists = request !== null;
+
+  return (
+    <PageShell
+      eyebrow="Verifier"
+      title="Private Verification Portal"
+      description="Create a signed verification request and wait for the holder wallet to submit a privacy-preserving proof."
+    >
+      <section className="verifier-intro">
+        <div className="verifier-intro-icon">
+          <FileCheck2 size={28} />
+        </div>
+
+        <div>
+          <h2>Verifier controls the request</h2>
+
+          <p>
+            The verifier defines the policy and creates
+            the request. The holder later receives the
+            request and decides whether to generate a
+            zero-knowledge proof.
+          </p>
+        </div>
+      </section>
+
+      {!requestExists && (
+        <section className="verifier-create-section">
+          <div className="verifier-section-heading">
+            <div>
+              <span className="section-kicker">
+                Step 1
+              </span>
+
+              <h3>Create verification request</h3>
+
+              <p>
+                Configure only the policy requirements
+                supported by the verification protocol.
+              </p>
+            </div>
+          </div>
+
+          <div className="verifier-form-card">
+            <div className="verifier-form-grid">
+              <label className="verifier-field">
+                <span>
+                  Minimum education level
+                </span>
+
+                <select
+                  value={
+                    policy.minimum_education_level
+                  }
+                  onChange={(event) => {
+                    const value =
+                      Number(
+                        event.target.value,
+                      );
+
+                    setPolicy((current) => ({
+                      ...current,
+                      minimum_education_level:
+                        value,
+                      maximum_education_level:
+                        Math.max(
+                          value,
+                          current.maximum_education_level,
+                        ),
+                    }));
+                  }}
+                >
+                  <option value={6}>
+                    ISCED 6
+                  </option>
+
+                  <option value={7}>
+                    ISCED 7
+                  </option>
+
+                  <option value={8}>
+                    ISCED 8
+                  </option>
+                </select>
+              </label>
+
+              <label className="verifier-field">
+                <span>
+                  Maximum education level
+                </span>
+
+                <select
+                  value={
+                    policy.maximum_education_level
+                  }
+                  onChange={(event) => {
+                    const value =
+                      Number(
+                        event.target.value,
+                      );
+
+                    setPolicy((current) => ({
+                      ...current,
+                      maximum_education_level:
+                        Math.max(
+                          current.minimum_education_level,
+                          value,
+                        ),
+                    }));
+                  }}
+                >
+                  <option value={6}>
+                    ISCED 6
+                  </option>
+
+                  <option value={7}>
+                    ISCED 7
+                  </option>
+
+                  <option value={8}>
+                    ISCED 8
+                  </option>
+                </select>
+              </label>
+
+              <label className="verifier-field">
+                <span>
+                  Minimum annual income
+                </span>
+
+                <div className="verifier-input-prefix">
+                  <span>₹</span>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="10000"
+                    value={
+                      policy.minimum_annual_income
+                    }
+                    onChange={(event) => {
+                      const value =
+                        Number(
+                          event.target.value,
+                        );
+
+                      setPolicy((current) => ({
+                        ...current,
+                        minimum_annual_income:
+                          Number.isFinite(
+                            value,
+                          )
+                            ? Math.max(
+                                0,
+                                value,
+                              )
+                            : 0,
+                      }));
+                    }}
+                  />
+                </div>
+              </label>
+            </div>
+
+            <div className="verifier-toggle-list">
+              <label className="verifier-toggle">
+                <input
+                  type="checkbox"
+                  checked={
+                    policy.require_current_validity
+                  }
+                  onChange={(event) => {
+                    setPolicy((current) => ({
+                      ...current,
+                      require_current_validity:
+                        event.target.checked,
+                    }));
+                  }}
+                />
+
+                <span>
+                  <strong>
+                    Require current credential validity
+                  </strong>
+
+                  <small>
+                    Education and employment credentials
+                    must be valid on the verification day.
+                  </small>
+                </span>
+              </label>
+
+              <label className="verifier-toggle">
+                <input
+                  type="checkbox"
+                  checked={
+                    policy.require_same_holder_binding
+                  }
+                  onChange={(event) => {
+                    setPolicy((current) => ({
+                      ...current,
+                      require_same_holder_binding:
+                        event.target.checked,
+                    }));
+                  }}
+                />
+
+                <span>
+                  <strong>
+                    Require same-holder binding
+                  </strong>
+
+                  <small>
+                    The education and employment
+                    credentials must prove the same
+                    hidden holder binding.
+                  </small>
+                </span>
+              </label>
+            </div>
+
+            <div className="verifier-policy-preview">
+              <ShieldCheck size={18} />
+
+              <div>
+                <strong>
+                  Request policy
+                </strong>
+
+                <span>
+                  ISCED{" "}
+                  {policy.minimum_education_level}
+                  -
+                  {policy.maximum_education_level}
+                  {" · "}
+                  {formatIncome(
+                    policy.minimum_annual_income,
+                  )}
+                  {" · "}
+                  current validity{" "}
+                  {policy.require_current_validity
+                    ? "required"
+                    : "not required"}
+                  {" · "}
+                  same-holder binding{" "}
+                  {policy.require_same_holder_binding
+                    ? "required"
+                    : "not required"}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="primary-button verifier-create-button"
+              onClick={() =>
+                void handleCreateRequest()
+              }
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2
+                    size={17}
+                    className="spin-icon"
+                  />
+
+                  Creating Request...
+                </>
+              ) : (
+                <>
+                  <FileCheck2 size={17} />
+
+                  Create Verification Request
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {error && (
+        <section className="verifier-error">
+          <XCircle size={20} />
+
+          <div>
+            <strong>
+              Verifier request error
+            </strong>
+
+            <p>{error}</p>
+          </div>
+        </section>
+      )}
+
+      {request && (
+        <section className="verifier-request-section">
+          <div className="verifier-request-header">
+            <div>
+              <span className="section-kicker">
+                Step 2
+              </span>
+
+              <div className="verifier-request-title">
+                <h3>
+                  Verification request
+                </h3>
+
+                <StatusBadge
+                  label={getStatusLabel(
+                    request.status,
+                  )}
+                  tone={getStatusTone(
+                    request.status,
+                  )}
+                />
+              </div>
+
+              <p>
+                {request.status === "ISSUED"
+                  ? "Share the request ID with the holder. The portal will automatically check for a presentation."
+                  : request.status === "CONSUMED"
+                    ? "The holder has submitted a presentation. The request has been consumed by the verifier."
+                    : "This verification request has expired and can no longer be used."}
+              </p>
+            </div>
+
+            <div className="verifier-request-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() =>
+                  void handleRefresh()
+                }
+                disabled={polling}
+              >
+                <RefreshCw
+                  size={16}
+                  className={
+                    polling
+                      ? "spin-icon"
+                      : undefined
+                  }
+                />
+
+                Refresh
+              </button>
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={
+                  handleCreateAnother
+                }
+              >
+                <Copy size={16} />
+
+                Create Another
+              </button>
+            </div>
+          </div>
+
+          <div className="verifier-live-status">
+            {request.status === "ISSUED" && (
+              <>
+                <div className="verifier-live-icon pending">
+                  <Clock3 size={22} />
+                </div>
+
+                <div>
+                  <strong>
+                    Waiting for holder
+                  </strong>
+
+                  <p>
+                    The verifier is waiting for the
+                    holder wallet to inspect the request,
+                    obtain consent and submit a proof.
+                  </p>
+
+                  {polling && (
+                    <span className="verifier-polling">
+                      <Loader2
+                        size={14}
+                        className="spin-icon"
+                      />
+
+                      Checking request status
+                      automatically...
+                    </span>
+                  )}
+                </div>
+              </>
+            )}
+
+            {request.status ===
+              "CONSUMED" && (
+              <>
+                <div className="verifier-live-icon success">
+                  <CheckCircle2 size={22} />
+                </div>
+
+                <div>
+                  <strong>
+                    Presentation received
+                  </strong>
+
+                  <p>
+                    The request has moved to CONSUMED.
+                    The final verification result is
+                    handled separately from this F12
+                    request-status view.
+                  </p>
+                </div>
+              </>
+            )}
+
+            {request.status === "EXPIRED" && (
+              <>
+                <div className="verifier-live-icon danger">
+                  <XCircle size={22} />
+                </div>
+
+                <div>
+                  <strong>
+                    Request expired
+                  </strong>
+
+                  <p>
+                    This request is no longer available
+                    for presentation. Create a fresh
+                    verification request.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <RequestDetails
+            request={request}
+          />
+
+          <div className="verifier-share-card">
+            <div>
+              <span className="verifier-label">
+                Share this request ID with the holder
+              </span>
+
+              <code>
+                {request.request_id}
+              </code>
+            </div>
+
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() =>
+                void handleCopy()
+              }
+            >
+              {copied ? (
+                <>
+                  <Check size={16} />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Clipboard size={16} />
+                  Copy Request ID
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="verifier-privacy-note">
+        <ShieldCheck size={18} />
+
+        <div>
+          <strong>
+            Privacy-preserving verification
+          </strong>
+
+          <p>
+            Creating a verification request does not
+            request the holder's raw credentials. The
+            holder later decides whether to generate a
+            zero-knowledge proof satisfying the stored
+            policy.
+          </p>
+        </div>
+      </section>
+    </PageShell>
   );
 }
