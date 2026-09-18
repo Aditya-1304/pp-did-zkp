@@ -2196,3 +2196,34 @@ p {
     margin-left: 0 !important;
   }
 }
+
+.configuration-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 16px;
+  padding: 13px 14px;
+  border: 1px solid #dce4f1;
+  border-radius: 9px;
+  background: #f8faff;
+}
+
+.configuration-note-icon {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 27px;
+  border-radius: 50%;
+  background: #e0e9fb;
+  color: var(--info);
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.configuration-note p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
