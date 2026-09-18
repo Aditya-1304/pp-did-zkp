@@ -14,6 +14,7 @@ import type {
 } from "../types";
 
 import ConsentPanel from "../components/ConsentPanel";
+import ProofGenerationPanel from "../components/ProofGenerationPanel";
 import VerificationResult from "../components/VerificationResult";
 import StatusBadge from "../components/StatusBadge";
 
@@ -183,11 +184,29 @@ export default function Verify({
 
     setBusy(true);
     setBusyMessage(
-      "Generating the compound zero-knowledge proof locally...",
+      "Generating compound zero-knowledge proof...",
     );
     setError(null);
+    setVerification(null);
 
     try {
+      /*
+       * IMPORTANT:
+       *
+       * Proof generation remains inside the
+       * existing Rust/Tauri backend command.
+       *
+       * React receives only the safe
+       * ApproveVerificationResponse after the
+       * backend completes.
+       *
+       * React never receives:
+       * - raw credentials
+       * - holder_link_secret
+       * - private keys
+       * - witness material
+       * - raw ZKP presentation bytes
+       */
       const response =
         await approveAndCreatePresentation(
           inspection.flow_id,
@@ -196,8 +215,6 @@ export default function Verify({
       setVerification(response);
       setInspection(null);
     } catch (value) {
-      setInspection(null);
-
       setError(
         formatError(value),
       );
@@ -234,7 +251,8 @@ export default function Verify({
       </section>
 
       {!inspection &&
-        !verification && (
+        !verification &&
+        !busy && (
           <section className="verification-request-panel">
             <div className="verification-request-header">
               <div>
@@ -302,27 +320,25 @@ export default function Verify({
           </section>
         )}
 
-      {busyMessage && (
-        <section
-          className="proof-loading-panel"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="loader" />
+      {busy &&
+        !inspection && (
+          <ProofGenerationPanel
+            message={
+              busyMessage ??
+              "Processing the verification..."
+            }
+          />
+        )}
 
-          <div>
-            <strong>
-              {busyMessage}
-            </strong>
-
-            <p>
-              The wallet is processing this
-              operation through the existing
-              local Rust flow.
-            </p>
-          </div>
-        </section>
-      )}
+      {busy &&
+        inspection && (
+          <ProofGenerationPanel
+            message={
+              busyMessage ??
+              "Processing the verification..."
+            }
+          />
+        )}
 
       {error && (
         <div
@@ -333,280 +349,282 @@ export default function Verify({
         </div>
       )}
 
-      {inspection && (
-        <>
-          <section className="request-inspection-panel">
-            <div className="inspection-header">
-              <div>
-                <span className="section-kicker">
-                  STEP 2
-                </span>
+      {inspection &&
+        !busy && (
+          <>
+            <section className="request-inspection-panel">
+              <div className="inspection-header">
+                <div>
+                  <span className="section-kicker">
+                    STEP 2
+                  </span>
 
-                <h3>
-                  Request Authenticated
-                </h3>
+                  <h3>
+                    Request Authenticated
+                  </h3>
 
-                <p>
-                  The wallet authenticated the signed
-                  verifier request and resolved the
-                  issuer definitions.
-                </p>
+                  <p>
+                    The wallet authenticated the
+                    signed verifier request and
+                    resolved the issuer definitions.
+                  </p>
+                </div>
+
+                <StatusBadge
+                  label="REQUEST AUTHENTICATED"
+                  tone="success"
+                />
               </div>
 
-              <StatusBadge
-                label="REQUEST AUTHENTICATED"
-                tone="success"
-              />
-            </div>
+              <div className="inspection-grid">
+                <div className="inspection-item">
+                  <span>
+                    Request ID
+                  </span>
 
-            <div className="inspection-grid">
-              <div className="inspection-item">
-                <span>
-                  Request ID
-                </span>
+                  <strong className="mono">
+                    {
+                      inspection.inspection
+                        .request_id
+                    }
+                  </strong>
+                </div>
 
-                <strong className="mono">
-                  {
-                    inspection.inspection
-                      .request_id
-                  }
-                </strong>
+                <div className="inspection-item">
+                  <span>
+                    Verifier DID
+                  </span>
+
+                  <strong className="mono">
+                    {
+                      inspection.inspection
+                        .verifier_did
+                    }
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Audience
+                  </span>
+
+                  <strong className="mono">
+                    {
+                      inspection.inspection
+                        .audience
+                    }
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Policy
+                  </span>
+
+                  <strong>
+                    {
+                      inspection.inspection
+                        .policy_id
+                    }{" "}
+                    v
+                    {
+                      inspection.inspection
+                        .policy_version
+                    }
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Created
+                  </span>
+
+                  <strong>
+                    {formatUnixTime(
+                      inspection
+                        .inspection
+                        .created_at,
+                    )}
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Expiry
+                  </span>
+
+                  <strong>
+                    {formatUnixTime(
+                      inspection
+                        .inspection
+                        .expires_at,
+                    )}
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Verification Day
+                  </span>
+
+                  <strong>
+                    {formatEpochDay(
+                      inspection
+                        .inspection
+                        .verification_day,
+                    )}
+                  </strong>
+                </div>
+              </div>
+            </section>
+
+            <section className="policy-panel">
+              <div className="policy-heading">
+                <div>
+                  <span className="section-kicker">
+                    STEP 3
+                  </span>
+
+                  <h3>
+                    Requested Policy
+                  </h3>
+                </div>
+
+                <StatusBadge
+                  label="REVIEW REQUIRED"
+                  tone="warning"
+                />
               </div>
 
-              <div className="inspection-item">
-                <span>
-                  Verifier DID
-                </span>
+              <div className="policy-grid">
+                <div className="policy-item">
+                  <span>
+                    Education
+                  </span>
 
-                <strong className="mono">
-                  {
-                    inspection.inspection
-                      .verifier_did
-                  }
-                </strong>
-              </div>
+                  <strong>
+                    ISCED{" "}
+                    {
+                      inspection.inspection
+                        .minimum_isced_level
+                    }
+                    –
+                    {
+                      inspection.inspection
+                        .maximum_isced_level
+                    }
+                  </strong>
+                </div>
 
-              <div className="inspection-item">
-                <span>
-                  Audience
-                </span>
+                <div className="policy-item">
+                  <span>
+                    Income
+                  </span>
 
-                <strong className="mono">
-                  {
-                    inspection.inspection
-                      .audience
-                  }
-                </strong>
-              </div>
+                  <strong>
+                    ≥ ₹
+                    {new Intl.NumberFormat(
+                      "en-IN",
+                    ).format(
+                      inspection
+                        .inspection
+                        .minimum_annual_income_inr,
+                    )}
+                  </strong>
+                </div>
 
-              <div className="inspection-item">
-                <span>
-                  Policy
-                </span>
+                <div className="policy-item">
+                  <span>
+                    Current Validity
+                  </span>
 
-                <strong>
-                  {
-                    inspection.inspection
-                      .policy_id
-                  }{" "}
-                  v
-                  {
-                    inspection.inspection
-                      .policy_version
-                  }
-                </strong>
-              </div>
-
-              <div className="inspection-item">
-                <span>
-                  Created
-                </span>
-
-                <strong>
-                  {formatUnixTime(
-                    inspection
+                  <strong>
+                    {inspection
                       .inspection
-                      .created_at,
-                  )}
-                </strong>
-              </div>
+                      .require_current_validity
+                      ? "Required"
+                      : "Not required"}
+                  </strong>
+                </div>
 
-              <div className="inspection-item">
-                <span>
-                  Expiry
-                </span>
+                <div className="policy-item">
+                  <span>
+                    Same Holder Binding
+                  </span>
 
-                <strong>
-                  {formatUnixTime(
-                    inspection
+                  <strong>
+                    {inspection
                       .inspection
-                      .expires_at,
-                  )}
-                </strong>
+                      .require_same_holder_binding
+                      ? "Required"
+                      : "Not required"}
+                  </strong>
+                </div>
+              </div>
+            </section>
+
+            <section className="request-inspection-panel">
+              <div className="inspection-header">
+                <div>
+                  <span className="section-kicker">
+                    ISSUER CONTEXT
+                  </span>
+
+                  <h3>
+                    Credential Issuers
+                  </h3>
+
+                  <p>
+                    These issuer identities are part
+                    of the authenticated request
+                    context.
+                  </p>
+                </div>
               </div>
 
-              <div className="inspection-item">
-                <span>
-                  Verification Day
-                </span>
+              <div className="inspection-grid">
+                <div className="inspection-item">
+                  <span>
+                    Education Issuer DID
+                  </span>
 
-                <strong>
-                  {formatEpochDay(
-                    inspection
-                      .inspection
-                      .verification_day,
-                  )}
-                </strong>
+                  <strong className="mono">
+                    {
+                      inspection.inspection
+                        .education_issuer_did
+                    }
+                  </strong>
+                </div>
+
+                <div className="inspection-item">
+                  <span>
+                    Employment Issuer DID
+                  </span>
+
+                  <strong className="mono">
+                    {
+                      inspection.inspection
+                        .employment_issuer_did
+                    }
+                  </strong>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section className="policy-panel">
-            <div className="policy-heading">
-              <div>
-                <span className="section-kicker">
-                  STEP 3
-                </span>
-
-                <h3>
-                  Requested Policy
-                </h3>
-              </div>
-
-              <StatusBadge
-                label="REVIEW REQUIRED"
-                tone="warning"
-              />
-            </div>
-
-            <div className="policy-grid">
-              <div className="policy-item">
-                <span>
-                  Education
-                </span>
-
-                <strong>
-                  ISCED{" "}
-                  {
-                    inspection.inspection
-                      .minimum_isced_level
-                  }
-                  –
-                  {
-                    inspection.inspection
-                      .maximum_isced_level
-                  }
-                </strong>
-              </div>
-
-              <div className="policy-item">
-                <span>
-                  Income
-                </span>
-
-                <strong>
-                  ≥ ₹
-                  {new Intl.NumberFormat(
-                    "en-IN",
-                  ).format(
-                    inspection
-                      .inspection
-                      .minimum_annual_income_inr,
-                  )}
-                </strong>
-              </div>
-
-              <div className="policy-item">
-                <span>
-                  Current Validity
-                </span>
-
-                <strong>
-                  {inspection
-                    .inspection
-                    .require_current_validity
-                    ? "Required"
-                    : "Not required"}
-                </strong>
-              </div>
-
-              <div className="policy-item">
-                <span>
-                  Same Holder Binding
-                </span>
-
-                <strong>
-                  {inspection
-                    .inspection
-                    .require_same_holder_binding
-                    ? "Required"
-                    : "Not required"}
-                </strong>
-              </div>
-            </div>
-          </section>
-
-          <section className="request-inspection-panel">
-            <div className="inspection-header">
-              <div>
-                <span className="section-kicker">
-                  ISSUER CONTEXT
-                </span>
-
-                <h3>
-                  Credential Issuers
-                </h3>
-
-                <p>
-                  These issuer identities are part
-                  of the authenticated request context.
-                </p>
-              </div>
-            </div>
-
-            <div className="inspection-grid">
-              <div className="inspection-item">
-                <span>
-                  Education Issuer DID
-                </span>
-
-                <strong className="mono">
-                  {
-                    inspection.inspection
-                      .education_issuer_did
-                  }
-                </strong>
-              </div>
-
-              <div className="inspection-item">
-                <span>
-                  Employment Issuer DID
-                </span>
-
-                <strong className="mono">
-                  {
-                    inspection.inspection
-                      .employment_issuer_did
-                  }
-                </strong>
-              </div>
-            </div>
-          </section>
-
-          <ConsentPanel
-            inspection={
-              inspection.inspection
-            }
-            busy={busy}
-            onDecline={() =>
-              void decline()
-            }
-            onApprove={() =>
-              void approve()
-            }
-          />
-        </>
-      )}
+            <ConsentPanel
+              inspection={
+                inspection.inspection
+              }
+              busy={busy}
+              onDecline={() =>
+                void decline()
+              }
+              onApprove={() =>
+                void approve()
+              }
+            />
+          </>
+        )}
 
       {verification && (
         <>
