@@ -1,10 +1,12 @@
 import type {
-  VerificationResult,
+  IssuerVerificationResult,
+  VerificationResult as VerificationResultData,
 } from "../types";
+
 import StatusBadge from "./StatusBadge";
 
 type VerificationResultProps = {
-  result: VerificationResult;
+  result: VerificationResultData;
   proofGenerationMs?: number;
 };
 
@@ -26,7 +28,10 @@ function CheckRow({
             : "check-value danger"
         }
       >
-        <span className="check-symbol">
+        <span
+          className="check-symbol"
+          aria-hidden="true"
+        >
           {value ? "✓" : "×"}
         </span>
 
@@ -36,33 +41,34 @@ function CheckRow({
   );
 }
 
-function IssuerRow({
-  role,
-  didResolved,
-  definitionAuthenticated,
-  trusted,
+function IssuerResultCard({
+  issuer,
 }: {
-  role: string;
-  didResolved: boolean;
-  definitionAuthenticated: boolean;
-  trusted: boolean;
+  issuer: IssuerVerificationResult;
 }) {
+  const trusted =
+    issuer.did_resolved &&
+    issuer.credential_definition_authenticated &&
+    issuer.trusted_for_profile;
+
   return (
     <article className="issuer-result-card">
       <div className="issuer-result-header">
-        <h4>{role}</h4>
+        <div>
+          <span className="issuer-result-kicker">
+            ISSUER
+          </span>
+
+          <h4>{issuer.role}</h4>
+        </div>
 
         <StatusBadge
           label={
-            didResolved &&
-            definitionAuthenticated &&
             trusted
-              ? "Trusted"
-              : "Not trusted"
+              ? "TRUSTED"
+              : "NOT TRUSTED"
           }
           tone={
-            didResolved &&
-            definitionAuthenticated &&
             trusted
               ? "success"
               : "danger"
@@ -73,22 +79,62 @@ function IssuerRow({
       <div className="issuer-checks">
         <CheckRow
           label="DID resolved"
-          value={didResolved}
+          value={
+            issuer.did_resolved
+          }
         />
 
         <CheckRow
           label="Credential definition authenticated"
           value={
-            definitionAuthenticated
+            issuer.credential_definition_authenticated
           }
         />
 
         <CheckRow
           label="Trusted for profile"
-          value={trusted}
+          value={
+            issuer.trusted_for_profile
+          }
         />
       </div>
     </article>
+  );
+}
+
+function RevocationStatus({
+  status,
+}: {
+  status: VerificationResultData["revocation_status"];
+}) {
+  const checked =
+    status === "NON_REVOKED";
+
+  return (
+    <div className="revocation-result">
+      <div>
+        <span className="result-meta-label">
+          Revocation Status
+        </span>
+
+        <strong>
+          {status}
+        </strong>
+      </div>
+
+      <StatusBadge
+        label={
+          checked
+            ? "CHECKED"
+            : "NOT CHECKED"
+        }
+        tone={
+          checked
+            ? "success"
+            : "warning"
+        }
+      />
+    </div>
   );
 }
 
@@ -96,7 +142,22 @@ export default function VerificationResult({
   result,
   proofGenerationMs,
 }: VerificationResultProps) {
+  /*
+   * IMPORTANT:
+   *
+   * The backend owns the final verification decision.
+   *
+   * React does not recalculate the policy,
+   * cryptographic validity, holder binding,
+   * credential validity or overall result.
+   */
   const accepted = result.overall;
+
+  const requestAccepted =
+    result.request.authenticated &&
+    result.request.fresh &&
+    result.request.not_expired &&
+    result.request.not_previously_consumed;
 
   return (
     <section
@@ -105,22 +166,27 @@ export default function VerificationResult({
           ? "result-panel accepted"
           : "result-panel rejected"
       }
+      aria-labelledby="verification-result-title"
     >
+      {/* ---------- Result Header ---------- */}
+
       <div className="result-header">
         <div>
           <span className="section-kicker">
             VERIFICATION RESULT
           </span>
 
-          <h2>
+          <h2 id="verification-result-title">
             {accepted
               ? "Verification Accepted"
               : "Verification Rejected"}
           </h2>
 
           <p>
-            The result below comes from the
-            actual verification flow.
+            This result was returned by the
+            actual verifier flow. The wallet
+            does not perform cryptographic
+            verification in the browser.
           </p>
         </div>
 
@@ -138,37 +204,52 @@ export default function VerificationResult({
         />
       </div>
 
+      {/* ---------- Result Summary ---------- */}
+
       <div className="result-summary-grid">
-        <div className="result-summary-card">
+        <div className="result-summary-item">
+          <span>Overall Result</span>
+
+          <strong>
+            {accepted
+              ? "ACCEPTED"
+              : "REJECTED"}
+          </strong>
+        </div>
+
+        <div className="result-summary-item">
           <span>Cryptographic Proof</span>
+
           <strong>
             {result.cryptographic_proof_valid
-              ? "Valid"
-              : "Invalid"}
+              ? "VALID"
+              : "INVALID"}
           </strong>
         </div>
 
-        <div className="result-summary-card">
+        <div className="result-summary-item">
           <span>Policy</span>
+
           <strong>
             {result.policy_satisfied
-              ? "Satisfied"
-              : "Not satisfied"}
+              ? "SATISFIED"
+              : "NOT SATISFIED"}
           </strong>
         </div>
 
-        <div className="result-summary-card">
-          <span>Revocation</span>
-          <strong>
-            {result.revocation_status}
+        <div className="result-summary-item">
+          <span>Result Version</span>
+
+          <strong className="mono">
+            {result.version}
           </strong>
         </div>
 
         {proofGenerationMs !==
           undefined && (
-          <div className="result-summary-card">
+          <div className="result-summary-item">
             <span>
-              Proof Generation
+              Proof Generation Time
             </span>
 
             <strong>
@@ -178,18 +259,47 @@ export default function VerificationResult({
         )}
       </div>
 
+      {/* ---------- Request Checks ---------- */}
+
       <div className="result-section">
-        <h3>Request Checks</h3>
+        <div className="result-section-heading">
+          <div>
+            <span className="section-kicker">
+              REQUEST
+            </span>
+
+            <h3>
+              Request Security Checks
+            </h3>
+          </div>
+
+          <StatusBadge
+            label={
+              requestAccepted
+                ? "REQUEST VALID"
+                : "REQUEST INVALID"
+            }
+            tone={
+              requestAccepted
+                ? "success"
+                : "danger"
+            }
+          />
+        </div>
 
         <div className="check-grid">
           <CheckRow
             label="Request authenticated"
-            value={result.request.authenticated}
+            value={
+              result.request.authenticated
+            }
           />
 
           <CheckRow
             label="Request fresh"
-            value={result.request.fresh}
+            value={
+              result.request.fresh
+            }
           />
 
           <CheckRow
@@ -209,8 +319,20 @@ export default function VerificationResult({
         </div>
       </div>
 
+      {/* ---------- Proof / Policy Checks ---------- */}
+
       <div className="result-section">
-        <h3>Verification Checks</h3>
+        <div className="result-section-heading">
+          <div>
+            <span className="section-kicker">
+              PROOF
+            </span>
+
+            <h3>
+              Privacy-Preserving Verification
+            </h3>
+          </div>
+        </div>
 
         <div className="check-grid">
           <CheckRow
@@ -221,7 +343,7 @@ export default function VerificationResult({
           />
 
           <CheckRow
-            label="Policy"
+            label="Policy satisfied"
             value={
               result.policy_satisfied
             }
@@ -269,50 +391,114 @@ export default function VerificationResult({
         </div>
       </div>
 
+      {/* ---------- Issuer Trust ---------- */}
+
       <div className="result-section">
-        <h3>Issuer Trust</h3>
+        <div className="result-section-heading">
+          <div>
+            <span className="section-kicker">
+              TRUST
+            </span>
+
+            <h3>
+              Credential Issuer Trust
+            </h3>
+
+            <p className="result-section-description">
+              The verifier separately checked
+              issuer identity, credential-definition
+              authenticity and profile trust.
+            </p>
+          </div>
+        </div>
 
         <div className="issuer-results">
           {result.issuers.map(
             (issuer) => (
-              <IssuerRow
-                key={issuer.role}
-                role={issuer.role}
-                didResolved={
-                  issuer.did_resolved
-                }
-                definitionAuthenticated={
-                  issuer.credential_definition_authenticated
-                }
-                trusted={
-                  issuer.trusted_for_profile
-                }
+              <IssuerResultCard
+                key={`${issuer.role}-${issuer.did_resolved}-${issuer.credential_definition_authenticated}`}
+                issuer={issuer}
               />
             ),
           )}
         </div>
       </div>
 
-      <div className="result-footer">
-        <div>
-          <span>Revocation status</span>
-          <strong className="warning-text">
-            {result.revocation_status}
-          </strong>
+      {/* ---------- Revocation ---------- */}
+
+      <div className="result-section">
+        <div className="result-section-heading">
+          <div>
+            <span className="section-kicker">
+              REVOCATION
+            </span>
+
+            <h3>
+              Revocation Status
+            </h3>
+
+            <p className="result-section-description">
+              Revocation is not part of the
+              normal B5 verification path unless
+              the B7 non-revocation flow is
+              explicitly used.
+            </p>
+          </div>
         </div>
 
-        {result.reason_codes.length >
-          0 && (
-          <div>
-            <span>Reason codes</span>
+        <RevocationStatus
+          status={
+            result.revocation_status
+          }
+        />
+      </div>
 
-            <strong className="mono">
-              {result.reason_codes.join(
-                ", ",
-              )}
-            </strong>
+      {/* ---------- Reason Codes ---------- */}
+
+      {result.reason_codes.length >
+        0 && (
+        <div className="result-section">
+          <div className="result-section-heading">
+            <div>
+              <span className="section-kicker">
+                DIAGNOSTICS
+              </span>
+
+              <h3>
+                Reason Codes
+              </h3>
+            </div>
           </div>
-        )}
+
+          <div className="reason-code-list">
+            {result.reason_codes.map(
+              (code) => (
+                <code
+                  key={code}
+                  className="reason-code"
+                >
+                  {code}
+                </code>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Privacy Note ---------- */}
+
+      <div className="result-privacy-note">
+        <strong>
+          Privacy preserved
+        </strong>
+
+        <p>
+          The verifier receives the verification
+          result and proof outcome, not the
+          holder's exact income, exact education
+          level, complete credentials, holder-link
+          secret or revocation identifier.
+        </p>
       </div>
     </section>
   );

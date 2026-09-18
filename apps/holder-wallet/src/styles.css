@@ -2017,6 +2017,148 @@ p {
   overflow-wrap: anywhere;
 }
 
+/* ---------- F8 Verification Result Enhancements ---------- */
+
+.result-section {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.result-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.result-section-heading h3 {
+  margin: 4px 0 0;
+  font-size: 0.98rem;
+}
+
+.result-section-description {
+  max-width: 720px;
+  margin: 5px 0 0;
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.result-meta-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.result-summary-item {
+  min-width: 0;
+  padding: 13px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.result-summary-item span,
+.result-summary-item strong {
+  display: block;
+}
+
+.result-summary-item span {
+  margin-bottom: 5px;
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.result-summary-item strong {
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.issuer-result-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text-muted);
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+
+.issuer-result-header h4 {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.revocation-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px;
+  margin-top: 15px;
+  border: 1px solid #eadfca;
+  border-radius: 9px;
+  background: var(--amber-soft);
+}
+
+.revocation-result strong {
+  color: var(--amber);
+  font-size: 0.82rem;
+}
+
+.reason-code-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.reason-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: #536077;
+  font-family:
+    "SFMono-Regular",
+    "Cascadia Code",
+    "Roboto Mono",
+    Consolas,
+    monospace;
+  font-size: 0.68rem;
+  overflow-wrap: anywhere;
+}
+
+.result-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 14px;
+  border: 1px solid #d8e4f1;
+  border-radius: 9px;
+  background: #f7faff;
+}
+
+.result-privacy-note strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #3c4f70;
+  font-size: 0.76rem;
+}
+
+.result-privacy-note p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.71rem;
+  line-height: 1.5;
+}
+
 /* ---------- Settings ---------- */
 
 .settings-grid {
@@ -2516,6 +2658,20 @@ p {
   .issuance-privacy-banner {
     align-items: flex-start;
   }
+
+  .result-section-heading {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.revocation-result {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.result-privacy-note {
+  flex-direction: column;
+}
 }
 
 
