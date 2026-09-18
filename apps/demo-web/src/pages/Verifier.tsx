@@ -20,16 +20,19 @@ import {
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
+import VerificationResult from "../components/VerificationResult";
 import VerificationResultEmpty from "../components/VerificationResultEmpty";
 
 import {
   createVerificationRequest,
   getVerificationRequest,
+  getVerificationResult,
 } from "../api/verifier";
 
 import type {
   CreateVerificationRequestInput,
   VerificationRequestStatusResponse,
+  VerificationResultResponse,
 } from "../types/verifier";
 
 const DEFAULT_POLICY: CreateVerificationRequestInput = {
@@ -171,7 +174,9 @@ function RequestDetails({
           <ShieldCheck size={18} />
 
           <div>
-            <strong>Verification Policy</strong>
+            <strong>
+              Verification Policy
+            </strong>
 
             <span>
               These requirements are stored in the
@@ -195,8 +200,7 @@ function RequestDetails({
             value={
               request.policy
                 ? formatIncome(
-                    request.policy
-                      .minimum_annual_income,
+                    request.policy.minimum_annual_income,
                   )
                 : "Configured by verifier"
             }
@@ -242,6 +246,14 @@ export default function Verifier() {
       null,
     );
 
+  const [verificationResult, setVerificationResult] =
+    useState<VerificationResultResponse | null>(
+      null,
+    );
+
+  const [resultLoading, setResultLoading] =
+    useState(false);
+
   const [loading, setLoading] =
     useState(false);
 
@@ -269,6 +281,45 @@ export default function Verifier() {
     setPolling(false);
   }, []);
 
+  /*
+   * F13:
+   * Retrieve the final verification result
+   * through the API abstraction.
+   *
+   * No verification logic is implemented
+   * inside React.
+   */
+  const loadVerificationResult =
+    useCallback(
+      async (requestId: string) => {
+        setResultLoading(true);
+        setError(null);
+
+        try {
+          const result =
+            await getVerificationResult(
+              requestId,
+            );
+
+          setVerificationResult(result);
+
+          return result;
+        } catch (err) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : "Unable to retrieve verification result.";
+
+          setError(message);
+
+          return null;
+        } finally {
+          setResultLoading(false);
+        }
+      },
+      [],
+    );
+
   const refreshRequest = useCallback(
     async (requestId: string) => {
       try {
@@ -284,6 +335,18 @@ export default function Verifier() {
           updated.status === "EXPIRED"
         ) {
           stopPolling();
+
+          /*
+           * Once the verifier reports CONSUMED,
+           * retrieve the final verification result.
+           */
+          if (
+            updated.status === "CONSUMED"
+          ) {
+            void loadVerificationResult(
+              updated.request_id,
+            );
+          }
         }
 
         return updated;
@@ -298,7 +361,10 @@ export default function Verifier() {
         return null;
       }
     },
-    [stopPolling],
+    [
+      loadVerificationResult,
+      stopPolling,
+    ],
   );
 
   const startPolling = useCallback(
@@ -312,7 +378,10 @@ export default function Verifier() {
           void refreshRequest(requestId);
         }, POLL_INTERVAL_MS);
     },
-    [refreshRequest, stopPolling],
+    [
+      refreshRequest,
+      stopPolling,
+    ],
   );
 
   useEffect(() => {
@@ -330,6 +399,7 @@ export default function Verifier() {
       setLoading(true);
       setError(null);
       setCopied(false);
+      setVerificationResult(null);
 
       stopPolling();
 
@@ -345,6 +415,19 @@ export default function Verifier() {
           created.status === "ISSUED"
         ) {
           startPolling(
+            created.request_id,
+          );
+        }
+
+        /*
+         * This is mainly defensive.
+         * Normally a newly created request
+         * should be ISSUED.
+         */
+        if (
+          created.status === "CONSUMED"
+        ) {
+          void loadVerificationResult(
             created.request_id,
           );
         }
@@ -372,6 +455,17 @@ export default function Verifier() {
     );
   };
 
+  const handleRefreshResult =
+    async () => {
+      if (!request) {
+        return;
+      }
+
+      await loadVerificationResult(
+        request.request_id,
+      );
+    };
+
   const handleCopy = async () => {
     if (!request) {
       return;
@@ -396,12 +490,16 @@ export default function Verifier() {
 
   const handleCreateAnother = () => {
     stopPolling();
+
     setRequest(null);
+    setVerificationResult(null);
     setError(null);
     setCopied(false);
+    setResultLoading(false);
   };
 
-  const requestExists = request !== null;
+  const requestExists =
+    request !== null;
 
   return (
     <PageShell
@@ -415,13 +513,15 @@ export default function Verifier() {
         </div>
 
         <div>
-          <h2>Verifier controls the request</h2>
+          <h2>
+            Verifier controls the request
+          </h2>
 
           <p>
-            The verifier defines the policy and creates
-            the request. The holder later receives the
-            request and decides whether to generate a
-            zero-knowledge proof.
+            The verifier defines the policy and
+            creates the request. The holder later
+            receives the request and decides whether
+            to generate a zero-knowledge proof.
           </p>
         </div>
       </section>
@@ -434,11 +534,14 @@ export default function Verifier() {
                 Step 1
               </span>
 
-              <h3>Create verification request</h3>
+              <h3>
+                Create verification request
+              </h3>
 
               <p>
-                Configure only the policy requirements
-                supported by the verification protocol.
+                Configure only the policy
+                requirements supported by the
+                verification protocol.
               </p>
             </div>
           </div>
@@ -582,12 +685,14 @@ export default function Verifier() {
 
                 <span>
                   <strong>
-                    Require current credential validity
+                    Require current credential
+                    validity
                   </strong>
 
                   <small>
-                    Education and employment credentials
-                    must be valid on the verification day.
+                    Education and employment
+                    credentials must be valid on the
+                    verification day.
                   </small>
                 </span>
               </label>
@@ -775,9 +880,10 @@ export default function Verifier() {
                   </strong>
 
                   <p>
-                    The verifier is waiting for the
-                    holder wallet to inspect the request,
-                    obtain consent and submit a proof.
+                    The verifier is waiting for
+                    the holder wallet to inspect the
+                    request, obtain consent and
+                    submit a proof.
                   </p>
 
                   {polling && (
@@ -808,9 +914,9 @@ export default function Verifier() {
                   </strong>
 
                   <p>
-                    The request has moved to CONSUMED.
-                    The final verification result is
-                    shown in the F13 result section below.
+                    The request has moved to
+                    CONSUMED. The verifier result is
+                    being retrieved below.
                   </p>
                 </div>
               </>
@@ -828,9 +934,9 @@ export default function Verifier() {
                   </strong>
 
                   <p>
-                    This request is no longer available
-                    for presentation. Create a fresh
-                    verification request.
+                    This request is no longer
+                    available for presentation. Create
+                    a fresh verification request.
                   </p>
                 </div>
               </>
@@ -886,14 +992,67 @@ export default function Verifier() {
                   </h3>
 
                   <p>
-                    The final cryptographic verification
-                    result will be displayed here when the
-                    verifier backend is connected.
+                    The final result is returned by
+                    the verifier backend after the
+                    holder's presentation has been
+                    verified.
                   </p>
                 </div>
               </div>
 
-              <VerificationResultEmpty />
+              {resultLoading && (
+                <div className="verification-result-loading">
+                  <Loader2
+                    size={22}
+                    className="spin-icon"
+                  />
+
+                  <div>
+                    <strong>
+                      Retrieving verification result
+                    </strong>
+
+                    <p>
+                      Waiting for the verifier backend
+                      to return the final verification
+                      result.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!resultLoading &&
+                verificationResult && (
+                  <VerificationResult
+                    result={
+                      verificationResult.result
+                    }
+                    proofGenerationMs={
+                      verificationResult.proof_generation_ms
+                    }
+                  />
+                )}
+
+              {!resultLoading &&
+                !verificationResult && (
+                  <VerificationResultEmpty />
+                )}
+
+              {!resultLoading &&
+                request.status === "CONSUMED" &&
+                !verificationResult && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() =>
+                      void handleRefreshResult()
+                    }
+                  >
+                    <RefreshCw size={16} />
+
+                    Refresh Verification Result
+                  </button>
+                )}
             </section>
           )}
         </section>

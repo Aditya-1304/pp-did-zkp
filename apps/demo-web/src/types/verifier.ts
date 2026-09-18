@@ -71,8 +71,9 @@ export type VerificationResult = {
   reason_codes: string[];
 };
 
+
 export type VerificationResultResponse = {
   request_id: string;
-  proof_generation_ms?: number;
+  proof_generation_ms: number;
   result: VerificationResult;
 };
