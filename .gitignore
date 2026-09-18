@@ -39,3 +39,5 @@ mile*.md
 **/.vite/
 **/src-tauri/gen/
 npm-debug.log*
+
+Frontend_changes*
