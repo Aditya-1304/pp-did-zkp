@@ -5,25 +5,35 @@ type CredentialCardProps = {
   credential: CredentialSummary;
 };
 
-function friendlyProfile(profile: string): string {
+function getCredentialInfo(profile: string): {
+  title: string;
+  issuerLabel: string;
+  shortLabel: string;
+} {
   if (profile === "EducationCredentialV1") {
-    return "Education Credential";
+    return {
+      title: "Education Credential",
+      issuerLabel: "University Issuer",
+      shortLabel: "ED",
+    };
   }
 
-  if (
-    profile ===
-    "EmploymentIncomeCredentialV1"
-  ) {
-    return "Employment & Income Credential";
+  if (profile === "EmploymentIncomeCredentialV1") {
+    return {
+      title: "Employment & Income Credential",
+      issuerLabel: "Employer Issuer",
+      shortLabel: "EI",
+    };
   }
 
-  return profile;
+  return {
+    title: profile,
+    issuerLabel: "Credential Issuer",
+    shortLabel: "CR",
+  };
 }
 
-function truncate(
-  value: string,
-  length: number,
-): string {
+function truncate(value: string, length: number): string {
   if (value.length <= length) {
     return value;
   }
@@ -34,26 +44,30 @@ function truncate(
 export default function CredentialCard({
   credential,
 }: CredentialCardProps) {
+  const info = getCredentialInfo(
+    credential.credential_profile,
+  );
+
   return (
     <article className="credential-card">
       <div className="credential-card-header">
-        <div className="credential-icon">
-          {credential.credential_profile ===
-          "EducationCredentialV1"
-            ? "ED"
-            : "EI"}
+        <div
+          className="credential-icon"
+          aria-hidden="true"
+        >
+          {info.shortLabel}
         </div>
 
         <div className="credential-heading">
           <span className="credential-profile-label">
-            {friendlyProfile(
-              credential.credential_profile,
-            )}
+            {info.issuerLabel}
           </span>
 
-          <h3>
+          <h3>{info.title}</h3>
+
+          <p className="credential-profile-name">
             {credential.credential_profile}
-          </h3>
+          </p>
         </div>
 
         <StatusBadge
@@ -66,21 +80,40 @@ export default function CredentialCard({
 
       <dl className="credential-details">
         <div className="credential-detail">
+          <dt>Issuer</dt>
+
+          <dd>
+            {info.issuerLabel}
+          </dd>
+        </div>
+
+        <div className="credential-detail">
           <dt>Issuer DID</dt>
+
           <dd className="mono">
             {credential.issuer_did}
           </dd>
         </div>
 
         <div className="credential-detail">
+          <dt>Credential Profile</dt>
+
+          <dd className="mono">
+            {credential.credential_profile}
+          </dd>
+        </div>
+
+        <div className="credential-detail">
           <dt>Profile Version</dt>
+
           <dd>
             v{credential.credential_profile_version}
           </dd>
         </div>
 
         <div className="credential-detail">
-          <dt>Credential Definition</dt>
+          <dt>Definition Digest</dt>
+
           <dd className="mono">
             {truncate(
               credential.issuer_definition_digest,
@@ -90,9 +123,17 @@ export default function CredentialCard({
         </div>
 
         <div className="credential-detail">
-          <dt>Storage</dt>
+          <dt>Storage Status</dt>
+
           <dd>
-            Encrypted local wallet
+            <span className="credential-storage-status">
+              <span
+                className="credential-storage-dot"
+                aria-hidden="true"
+              />
+
+              Encrypted local wallet
+            </span>
           </dd>
         </div>
       </dl>
@@ -105,6 +146,7 @@ export default function CredentialCard({
         <div className="technical-details-content">
           <div>
             <span>Record ID</span>
+
             <code>
               {credential.record_id}
             </code>
@@ -112,6 +154,7 @@ export default function CredentialCard({
 
           <div>
             <span>Credential Profile</span>
+
             <code>
               {credential.credential_profile}
             </code>
@@ -119,19 +162,43 @@ export default function CredentialCard({
 
           <div>
             <span>Profile Version</span>
+
             <code>
               {credential.credential_profile_version}
             </code>
           </div>
 
           <div>
-            <span>Definition Digest</span>
+            <span>Issuer DID</span>
+
+            <code>
+              {credential.issuer_did}
+            </code>
+          </div>
+
+          <div>
+            <span>Credential Definition Digest</span>
+
             <code>
               {credential.issuer_definition_digest}
             </code>
           </div>
         </div>
       </details>
+
+      <div className="credential-privacy-note">
+        <span
+          className="credential-privacy-icon"
+          aria-hidden="true"
+        >
+          ✓
+        </span>
+
+        <p>
+          Sensitive credential claims are not
+          displayed in the wallet interface.
+        </p>
+      </div>
     </article>
   );
 }

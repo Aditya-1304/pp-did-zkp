@@ -1,17 +1,18 @@
-import type {
-  CredentialSummary,
-} from "../types";
+import type { CredentialSummary } from "../types";
 import CredentialCard from "../components/CredentialCard";
+
+type Page =
+  | "dashboard"
+  | "credentials"
+  | "issue"
+  | "verify"
+  | "settings";
 
 type CredentialsProps = {
   credentials: CredentialSummary[];
+
   onNavigate: (
-    page:
-      | "dashboard"
-      | "credentials"
-      | "issue"
-      | "verify"
-      | "settings",
+    page: Page,
   ) => void;
 };
 
@@ -30,25 +31,52 @@ export default function Credentials({
           <h2>Credentials</h2>
 
           <p>
-            Only display-safe credential metadata
-            is shown here.
+            Your credentials are stored in the
+            local wallet. Only safe credential
+            metadata is displayed here.
           </p>
         </div>
 
         <button
           type="button"
           className="primary-button"
-          onClick={() =>
-            onNavigate("issue")
-          }
+          onClick={() => {
+            onNavigate("issue");
+          }}
         >
           Obtain Credential
         </button>
       </section>
 
+      <section className="credential-privacy-banner">
+        <div
+          className="credential-privacy-banner-icon"
+          aria-hidden="true"
+        >
+          🔒
+        </div>
+
+        <div>
+          <strong>
+            Privacy-preserving credential storage
+          </strong>
+
+          <p>
+            The wallet keeps credential material
+            protected locally. Sensitive claims
+            such as exact income and education
+            values are not displayed by the
+            React interface.
+          </p>
+        </div>
+      </section>
+
       {credentials.length === 0 ? (
         <section className="empty-state-card">
-          <div className="empty-state-icon">
+          <div
+            className="empty-state-icon"
+            aria-hidden="true"
+          >
             C
           </div>
 
@@ -65,9 +93,9 @@ export default function Credentials({
           <button
             type="button"
             className="primary-button"
-            onClick={() =>
-              onNavigate("issue")
-            }
+            onClick={() => {
+              onNavigate("issue");
+            }}
           >
             Obtain Your First Credential
           </button>
@@ -75,16 +103,19 @@ export default function Credentials({
       ) : (
         <>
           <div className="credential-page-summary">
-            <span>
-              {credentials.length} credential
+            <div>
+              <strong>
+                {credentials.length}
+              </strong>{" "}
+              credential
               {credentials.length === 1
                 ? ""
                 : "s"} stored
-            </span>
+            </div>
 
-            <span>
+            <div>
               Sensitive claims remain hidden
-            </span>
+            </div>
           </div>
 
           <div className="credential-grid">

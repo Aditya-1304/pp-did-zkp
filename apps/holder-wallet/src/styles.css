@@ -792,8 +792,45 @@ p {
   gap: 20px;
 }
 
+.credential-privacy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 20px;
+  padding: 15px 16px;
+  border: 1px solid #dce4f1;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.credential-privacy-banner-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  border-radius: 8px;
+  background: #e8eefb;
+  font-size: 0.9rem;
+}
+
+.credential-privacy-banner strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.credential-privacy-banner p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .credential-page-summary {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 15px;
   margin-bottom: 13px;
@@ -802,20 +839,36 @@ p {
   font-weight: 650;
 }
 
+.credential-page-summary strong {
+  color: var(--text);
+}
+
 .credential-grid {
   display: grid;
   grid-template-columns:
     repeat(2, minmax(0, 1fr));
-  gap: 15px;
+  gap: 16px;
 }
 
 .credential-card {
   min-width: 0;
-  padding: 20px;
+  padding: 21px;
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 12px;
   box-shadow: var(--shadow);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.credential-card:hover {
+  border-color: #ccd5e3;
+  box-shadow:
+    0 14px 34px
+    rgba(23, 35, 56, 0.07);
+  transform: translateY(-1px);
 }
 
 .credential-card-header {
@@ -824,18 +877,19 @@ p {
   gap: 12px;
 }
 
-.credential-icon,
-.issuance-icon {
-  width: 40px;
-  height: 40px;
+.credential-icon {
+  width: 43px;
+  height: 43px;
   display: grid;
   place-items: center;
-  flex: 0 0 40px;
-  border-radius: 9px;
+  flex: 0 0 43px;
+  border: 1px solid #d4def6;
+  border-radius: 10px;
   background: var(--blue-soft);
   color: #405aab;
-  font-size: 0.65rem;
+  font-size: 0.66rem;
   font-weight: 900;
+  letter-spacing: 0.04em;
 }
 
 .credential-heading {
@@ -847,52 +901,86 @@ p {
   display: block;
   margin-bottom: 3px;
   color: var(--blue);
-  font-size: 0.69rem;
+  font-size: 0.67rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
 }
 
 .credential-heading h3 {
-  margin-bottom: 0;
-  font-size: 0.93rem;
+  margin-bottom: 3px;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.credential-profile-name {
+  margin: 0;
+  color: var(--text-muted);
+  font-family:
+    "SFMono-Regular",
+    "Cascadia Code",
+    "Roboto Mono",
+    Consolas,
+    monospace;
+  font-size: 0.68rem;
   overflow-wrap: anywhere;
 }
 
 .credential-divider {
   height: 1px;
-  margin: 17px 0;
+  margin: 18px 0;
   background: var(--border);
 }
 
 .credential-details {
   display: grid;
-  gap: 11px;
+  gap: 12px;
   margin: 0;
 }
 
 .credential-detail {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns:
+    145px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
 }
 
 .credential-detail dt {
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.45;
 }
 
 .credential-detail dd {
   min-width: 0;
   margin: 0;
   color: #3b475b;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
+.credential-storage-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-weight: 750;
+}
+
+.credential-storage-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
 .technical-details {
-  margin-top: 17px;
+  margin-top: 18px;
   border-top: 1px solid var(--border);
   padding-top: 13px;
 }
@@ -902,12 +990,17 @@ p {
   color: var(--text-soft);
   font-size: 0.76rem;
   font-weight: 750;
+  user-select: none;
+}
+
+.technical-details summary:hover {
+  color: var(--text);
 }
 
 .technical-details-content {
   display: grid;
-  gap: 9px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 13px;
 }
 
 .technical-details-content > div {
@@ -917,16 +1010,56 @@ p {
 
 .technical-details-content span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.67rem;
+  font-weight: 650;
 }
 
 .technical-details-content code {
-  padding: 7px 9px;
-  border-radius: 6px;
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
   background: var(--surface-soft);
   color: #46536a;
-  font-size: 0.68rem;
+  font-family:
+    "SFMono-Regular",
+    "Cascadia Code",
+    "Roboto Mono",
+    Consolas,
+    monospace;
+  font-size: 0.67rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.credential-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+
+.credential-privacy-icon {
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 21px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 0.65rem;
+  font-weight: 900;
+}
+
+.credential-privacy-note p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
 }
 
 .empty-state-card {
@@ -2226,4 +2359,44 @@ p {
   color: var(--text-soft);
   font-size: 0.74rem;
   line-height: 1.5;
+}
+
+
+@media (max-width: 900px) {
+  .credential-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .page-header-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .page-header-row .primary-button {
+    width: 100%;
+  }
+
+  .credential-page-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .credential-detail {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .credential-card {
+    padding: 17px;
+  }
+
+  .credential-card-header {
+    align-items: flex-start;
+  }
+
+  .credential-card-header .status-badge {
+    font-size: 0.62rem;
+  }
 }
