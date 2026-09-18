@@ -16,6 +16,7 @@ import {
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
+import ErrorState from "../components/ErrorState";
 import {
   extractCredentialDefinitionId,
   extractIssuerDid,
@@ -184,6 +185,21 @@ export default function EmployerIssuer() {
           </p>
         </div>
       </section>
+
+      {!loading &&
+        data?.health.state !== "ONLINE" && (
+          <section className="section-block compact">
+            <ErrorState
+              title="Employer Issuer unavailable"
+              message="The Employer Issuer service could not be reached. Public DID and credential-definition information cannot be loaded right now."
+              onRetry={() => {
+                void loadData();
+              }}
+              retryLabel="Retry"
+              compact
+            />
+          </section>
+        )}
 
       <section className="issuer-info-grid">
         <div className="issuer-info-card">

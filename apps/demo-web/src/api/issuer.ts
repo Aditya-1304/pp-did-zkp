@@ -1,3 +1,9 @@
+import {
+  createApiError,
+  createInvalidResponseError,
+  createNetworkError,
+} from "./errors";
+
 export type IssuerRole =
   | "University Issuer"
   | "Employer Issuer";
@@ -48,7 +54,8 @@ export const issuerServices: Record<
     description:
       "Public information for the education credential issuer.",
     baseUrl: "/api/university",
-    credentialProfile: "EducationCredentialV1",
+    credentialProfile:
+      "EducationCredentialV1",
   },
 
   "Employer Issuer": {
@@ -84,25 +91,39 @@ async function fetchJson(
     );
 
     if (!response.ok) {
-      return {
-        state: "OFFLINE",
-        responseTimeMs,
-        data: null,
-      };
+      throw createApiError(
+        response.status,
+        response.statusText,
+      );
     }
 
-    const data: unknown =
-      await response.json();
+    let data: unknown;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw createInvalidResponseError();
+    }
 
     return {
       state: "ONLINE",
       responseTimeMs,
       data,
     };
-  } catch {
+  } catch (error) {
+    const apiError =
+      error instanceof Error
+        ? error
+        : createNetworkError();
+
     return {
       state: "OFFLINE",
-      responseTimeMs: null,
+      responseTimeMs:
+        error instanceof Error
+          ? Math.round(
+              performance.now() - startedAt,
+            )
+          : null,
       data: null,
     };
   }

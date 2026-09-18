@@ -22,6 +22,7 @@ import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
 import VerificationResult from "../components/VerificationResult";
 import VerificationResultEmpty from "../components/VerificationResultEmpty";
+import ErrorState from "../components/ErrorState";
 
 import {
   createVerificationRequest,
@@ -786,19 +787,37 @@ export default function Verifier() {
         </section>
       )}
 
-      {error && (
-        <section className="verifier-error">
-          <XCircle size={20} />
-
-          <div>
-            <strong>
-              Verifier request error
-            </strong>
-
-            <p>{error}</p>
-          </div>
-        </section>
-      )}
+      {/*
+       * F16:
+       * Request-level errors are shown here.
+       *
+       * Result retrieval errors are handled
+       * inside Step 3 so the same error is not
+       * displayed twice.
+       */}
+      {error &&
+        request?.status !== "CONSUMED" && (
+          <section className="section-block compact">
+            <ErrorState
+              title="Verifier request error"
+              message={error}
+              onRetry={
+                request
+                  ? () => {
+                      void handleRefresh();
+                    }
+                  : () => {
+                      void handleCreateRequest();
+                    }
+              }
+              retryLabel={
+                request
+                  ? "Refresh Request"
+                  : "Try Again"
+              }
+            />
+          </section>
+        )}
 
       {request && (
         <section className="verifier-request-section">
@@ -1021,6 +1040,25 @@ export default function Verifier() {
                 </div>
               )}
 
+              {/*
+               * F16:
+               * Result retrieval errors are shown
+               * inside the result section.
+               */}
+              {!resultLoading &&
+                error &&
+                request.status === "CONSUMED" && (
+                  <ErrorState
+                    title="Verification result unavailable"
+                    message={error}
+                    onRetry={() => {
+                      void handleRefreshResult();
+                    }}
+                    retryLabel="Refresh Verification Result"
+                    compact
+                  />
+                )}
+
               {!resultLoading &&
                 verificationResult && (
                   <VerificationResult
@@ -1034,13 +1072,14 @@ export default function Verifier() {
                 )}
 
               {!resultLoading &&
-                !verificationResult && (
+                !verificationResult &&
+                !error && (
                   <VerificationResultEmpty />
                 )}
 
               {!resultLoading &&
-                request.status === "CONSUMED" &&
-                !verificationResult && (
+                !verificationResult &&
+                !error && (
                   <button
                     type="button"
                     className="secondary-button"

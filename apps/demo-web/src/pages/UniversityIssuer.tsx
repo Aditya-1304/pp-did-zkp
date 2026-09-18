@@ -16,11 +16,13 @@ import {
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
+import ErrorState from "../components/ErrorState";
 import {
   extractCredentialDefinitionId,
   extractIssuerDid,
   fetchIssuerPublicData,
 } from "../api/issuer";
+
 import type { IssuerPublicData } from "../api/issuer";
 
 function JsonDisclosure({
@@ -183,6 +185,21 @@ export default function UniversityIssuer() {
           </p>
         </div>
       </section>
+
+      {!loading &&
+        data?.health.state !== "ONLINE" && (
+          <section className="section-block compact">
+            <ErrorState
+              title="University Issuer unavailable"
+              message="The University Issuer service could not be reached. Public DID and credential-definition information cannot be loaded right now."
+              onRetry={() => {
+                void loadData();
+              }}
+              retryLabel="Retry"
+              compact
+            />
+    </section>
+  )}
 
       <section className="issuer-info-grid">
         <div className="issuer-info-card">

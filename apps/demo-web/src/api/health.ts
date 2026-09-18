@@ -1,3 +1,8 @@
+import {
+  createNetworkError,
+  getUserFriendlyError,
+} from "./errors";
+
 import type {
   ServiceHealth,
   ServiceStatus,
@@ -84,10 +89,19 @@ export async function checkServiceHealth(
 export async function checkAllServices(): Promise<
   ServiceHealth[]
 > {
-  return Promise.all(
-    healthServices.map(
-      (service) =>
-        checkServiceHealth(service),
-    ),
-  );
+  try {
+    return await Promise.all(
+      healthServices.map(
+        (service) =>
+          checkServiceHealth(service),
+      ),
+    );
+  } catch (error) {
+    const message = getUserFriendlyError(
+      error,
+      createNetworkError().message,
+    );
+
+    throw new Error(message);
+  }
 }

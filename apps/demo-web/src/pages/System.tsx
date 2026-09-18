@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react";
+
 import {
   useCallback,
   useEffect,
@@ -16,6 +17,7 @@ import {
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
+import ErrorState from "../components/ErrorState";
 
 import {
   checkAllServices,
@@ -38,20 +40,30 @@ export default function System() {
   const [loading, setLoading] =
     useState(true);
 
+  const [pageError, setPageError] =
+    useState<string | null>(null);
+
   const [lastChecked, setLastChecked] =
     useState<Date | null>(null);
 
   const loadHealth = useCallback(
     async () => {
       setLoading(true);
+      setPageError(null);
 
-      const results =
-        await checkAllServices();
+      try {
+        const results =
+          await checkAllServices();
 
-      setServices(results);
-      setLastChecked(new Date());
-
-      setLoading(false);
+        setServices(results);
+        setLastChecked(new Date());
+      } catch {
+        setPageError(
+          "Unable to complete the service health check. Please try again.",
+        );
+      } finally {
+        setLoading(false);
+      }
     },
     [],
   );
@@ -147,6 +159,19 @@ export default function System() {
           </div>
         </div>
       </section>
+
+      {pageError && (
+        <section className="section-block compact">
+          <ErrorState
+            title="Health check unavailable"
+            message={pageError}
+            onRetry={() => {
+              void loadHealth();
+            }}
+            retryLabel="Retry Health Check"
+          />
+        </section>
+      )}
 
       <section className="section-block compact">
         <div className="section-heading">
@@ -285,7 +310,7 @@ function ServiceCard({
             <XCircle size={14} />
 
             <span>
-              Health endpoint unavailable
+              Service unavailable
             </span>
           </>
         )}

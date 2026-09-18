@@ -1,3 +1,9 @@
+import {
+  createApiError,
+  createInvalidResponseError,
+  createNetworkError,
+} from "./errors";
+
 import type {
   CreateVerificationRequestInput,
   VerificationRequestStatusResponse,
@@ -11,43 +17,70 @@ async function fetchJson<T>(
   url: string,
   options?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options?.headers ?? {}),
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw createNetworkError();
+  }
 
   if (!response.ok) {
-    let message =
-      `Verifier API returned ${response.status}.`;
+    let message: string | null = null;
 
     try {
-      const body =
+      const body: unknown =
         await response.json();
 
       if (
-        body &&
-        typeof body.detail ===
-          "string"
+        typeof body === "object" &&
+        body !== null
       ) {
-        message = body.detail;
-      } else if (
-        body &&
-        typeof body.message ===
+        const data =
+          body as Record<
+            string,
+            unknown
+          >;
+
+        if (
+          typeof data.detail ===
           "string"
-      ) {
-        message = body.message;
+        ) {
+          message = data.detail;
+        } else if (
+          typeof data.message ===
+          "string"
+        ) {
+          message = data.message;
+        }
       }
     } catch {
-      // Keep the default HTTP error message.
+      // Keep the standardized status error.
     }
 
-    throw new Error(message);
+    const apiError = createApiError(
+      response.status,
+      response.statusText,
+    );
+
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw apiError;
   }
 
-  return response.json() as Promise<T>;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw createInvalidResponseError();
+  }
 }
 
 /**
@@ -94,7 +127,8 @@ export async function getVerificationRequest(
  * The exact backend result endpoint must match
  * the endpoint implemented by the backend team.
  *
- * This is the frontend integration boundary.
+ * This frontend integration boundary is kept
+ * intentionally for the final backend integration.
  */
 export async function getVerificationResult(
   requestId: string,
