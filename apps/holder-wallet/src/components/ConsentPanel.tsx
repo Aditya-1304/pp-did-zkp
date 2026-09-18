@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { VerificationRequestInspection } from "../types";
 
 interface ConsentPanelProps {
@@ -8,7 +9,7 @@ interface ConsentPanelProps {
 }
 
 type DisclosureItemProps = {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 function DisclosureItem({
@@ -36,7 +37,7 @@ function DisclosureSection({
   icon: string;
   title: string;
   description: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <article
@@ -72,7 +73,7 @@ export default function ConsentPanel({
   onApprove,
 }: ConsentPanelProps) {
   const educationPolicy =
-    `Education requirement: ISCED ${inspection.minimum_isced_level}-${inspection.maximum_isced_level}`;
+    "Education requirement satisfied";
 
   const incomePolicy =
     "Income requirement satisfied";
