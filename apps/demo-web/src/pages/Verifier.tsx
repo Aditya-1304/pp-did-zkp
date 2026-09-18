@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import {
   Check,
   CheckCircle2,
@@ -19,6 +20,7 @@ import {
 
 import PageShell from "../components/PageShell";
 import StatusBadge from "../components/StatusBadge";
+import VerificationResultEmpty from "../components/VerificationResultEmpty";
 
 import {
   createVerificationRequest,
@@ -131,6 +133,7 @@ function RequestDetails({
       <div className="verifier-detail-grid">
         <div className="verifier-detail-card">
           <span>Created</span>
+
           <strong>
             {formatDate(request.created_at)}
           </strong>
@@ -138,6 +141,7 @@ function RequestDetails({
 
         <div className="verifier-detail-card">
           <span>Expires</span>
+
           <strong>
             {formatDate(request.expires_at)}
           </strong>
@@ -806,8 +810,7 @@ export default function Verifier() {
                   <p>
                     The request has moved to CONSUMED.
                     The final verification result is
-                    handled separately from this F12
-                    request-status view.
+                    shown in the F13 result section below.
                   </p>
                 </div>
               </>
@@ -869,6 +872,30 @@ export default function Verifier() {
               )}
             </button>
           </div>
+
+          {request.status === "CONSUMED" && (
+            <section className="verifier-f13-section">
+              <div className="verifier-section-heading">
+                <div>
+                  <span className="section-kicker">
+                    Step 3
+                  </span>
+
+                  <h3>
+                    Verification result
+                  </h3>
+
+                  <p>
+                    The final cryptographic verification
+                    result will be displayed here when the
+                    verifier backend is connected.
+                  </p>
+                </div>
+              </div>
+
+              <VerificationResultEmpty />
+            </section>
+          )}
         </section>
       )}
 
