@@ -2236,7 +2236,7 @@ p {
 /* ---------------------------------------------------------
    Issuance status / state helpers
    --------------------------------------------------------- */
-
+   
 .issuance-status {
   display: inline-flex;
   align-items: center;
