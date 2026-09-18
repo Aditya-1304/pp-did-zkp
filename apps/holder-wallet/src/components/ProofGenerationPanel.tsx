@@ -1,7 +1,3 @@
-type ProofGenerationPanelProps = {
-  message?: string;
-};
-
 const proofSteps = [
   "Checking credential structure",
   "Preparing education predicate",
@@ -11,9 +7,7 @@ const proofSteps = [
   "Binding proof to nonce and audience",
 ];
 
-export default function ProofGenerationPanel({
-  message = "Generating compound zero-knowledge proof...",
-}: ProofGenerationPanelProps) {
+export default function ProofGenerationPanel() {
   return (
     <section
       className="proof-generation-panel"
@@ -44,13 +38,13 @@ export default function ProofGenerationPanel({
       </div>
 
       <div className="proof-generation-steps">
-        {proofSteps.map((step) => (
+        {proofSteps.map((step, index) => (
           <div
             key={step}
             className="proof-generation-step"
           >
             <span className="proof-generation-step-icon">
-              ✓
+              {index + 1}
             </span>
 
             <span>{step}</span>
@@ -61,7 +55,9 @@ export default function ProofGenerationPanel({
       <div className="proof-generation-current">
         <span className="proof-generation-current-dot" />
 
-        <strong>{message}</strong>
+        <strong>
+          Generating compound zero-knowledge proof...
+        </strong>
       </div>
 
       <p className="proof-generation-note">

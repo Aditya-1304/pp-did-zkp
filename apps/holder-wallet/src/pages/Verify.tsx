@@ -95,8 +95,8 @@ export default function Verify({
   const [busy, setBusy] =
     useState(false);
 
-  const [busyMessage, setBusyMessage] =
-    useState<string | null>(null);
+  const [proofGenerating, setProofGenerating] =
+    useState(false);
 
   const [error, setError] =
     useState<string | null>(null);
@@ -114,9 +114,6 @@ export default function Verify({
     }
 
     setBusy(true);
-    setBusyMessage(
-      "Authenticating the verification request...",
-    );
     setError(null);
     setInspection(null);
     setVerification(null);
@@ -146,7 +143,6 @@ export default function Verify({
       );
     } finally {
       setBusy(false);
-      setBusyMessage(null);
     }
   };
 
@@ -156,9 +152,6 @@ export default function Verify({
     }
 
     setBusy(true);
-    setBusyMessage(
-      "Declining the verification request...",
-    );
     setError(null);
 
     try {
@@ -173,7 +166,6 @@ export default function Verify({
       );
     } finally {
       setBusy(false);
-      setBusyMessage(null);
     }
   };
 
@@ -183,9 +175,7 @@ export default function Verify({
     }
 
     setBusy(true);
-    setBusyMessage(
-      "Generating compound zero-knowledge proof...",
-    );
+    setProofGenerating(true);
     setError(null);
     setVerification(null);
 
@@ -219,8 +209,8 @@ export default function Verify({
         formatError(value),
       );
     } finally {
+      setProofGenerating(false);
       setBusy(false);
-      setBusyMessage(null);
     }
   };
 
@@ -229,7 +219,8 @@ export default function Verify({
     setInspection(null);
     setVerification(null);
     setError(null);
-    setBusyMessage(null);
+    setProofGenerating(false);
+    setBusy(false);
   };
 
   return (
@@ -320,25 +311,9 @@ export default function Verify({
           </section>
         )}
 
-      {busy &&
-        !inspection && (
-          <ProofGenerationPanel
-            message={
-              busyMessage ??
-              "Processing the verification..."
-            }
-          />
-        )}
-
-      {busy &&
-        inspection && (
-          <ProofGenerationPanel
-            message={
-              busyMessage ??
-              "Processing the verification..."
-            }
-          />
-        )}
+      {proofGenerating && (
+        <ProofGenerationPanel />
+      )}
 
       {error && (
         <div
