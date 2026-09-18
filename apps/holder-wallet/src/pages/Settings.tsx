@@ -31,10 +31,9 @@ type SettingsProps = {
 function normalizeUrl(
   value: string,
 ): string {
-  return value.trim().replace(
-    /\/+$/,
-    "",
-  );
+  return value
+    .trim()
+    .replace(/\/+$/, "");
 }
 
 function isValidServiceUrl(
@@ -45,10 +44,8 @@ function isValidServiceUrl(
       new URL(value);
 
     return (
-      url.protocol ===
-        "http:" ||
-      url.protocol ===
-        "https:"
+      url.protocol === "http:" ||
+      url.protocol === "https:"
     );
   } catch {
     return false;
@@ -64,20 +61,6 @@ export default function Settings({
   onEmployerUrlChange,
   onVerifierUrlChange,
 }: SettingsProps) {
-  const [
-    savedMessage,
-    setSavedMessage,
-  ] = useState<
-    string | null
-  >(null);
-
-  const [
-    configError,
-    setConfigError,
-  ] = useState<
-    string | null
-  >(null);
-
   const [
     universityDraft,
     setUniversityDraft,
@@ -97,6 +80,20 @@ export default function Settings({
     setVerifierDraft,
   ] = useState(
     verifierUrl,
+  );
+
+  const [
+    configError,
+    setConfigError,
+  ] = useState<string | null>(
+    null,
+  );
+
+  const [
+    savedMessage,
+    setSavedMessage,
+  ] = useState<string | null>(
+    null,
   );
 
   const saveConfiguration =
@@ -146,7 +143,7 @@ export default function Settings({
         )
       ) {
         setConfigError(
-          "Verifier URL must use http:// or https://.",
+          "Verifier service URL must use http:// or https://.",
         );
 
         return;
@@ -179,7 +176,7 @@ export default function Settings({
       setConfigError(null);
 
       setSavedMessage(
-        "Service configuration updated.",
+        "Service configuration saved for this wallet session.",
       );
 
       window.setTimeout(() => {
@@ -218,14 +215,17 @@ export default function Settings({
           WALLET
         </span>
 
-        <h2>Settings</h2>
+        <h2>
+          Settings
+        </h2>
 
         <p>
-          Configure connected services and
-          review local wallet security.
+          Configure demo service endpoints
+          and review local wallet security.
         </p>
       </section>
 
+      {/* F2 DEMO CONFIGURATION */}
       <section className="settings-card service-config-card">
         <div className="settings-card-header">
           <div>
@@ -238,22 +238,41 @@ export default function Settings({
             </h3>
 
             <p>
-              These endpoints are used by the
-              holder wallet for issuance and
-              verification operations.
+              Configure the services used by
+              the holder wallet for issuance
+              and verification.
             </p>
           </div>
 
-          <span className="settings-lock">
+          <span
+            className="settings-lock"
+            aria-hidden="true"
+          >
             ⚙
           </span>
         </div>
 
+        <div className="configuration-note">
+          <div className="configuration-note-icon">
+            i
+          </div>
+
+          <p>
+            These endpoints are only
+            configuration values. They do
+            not contain credential data,
+            private keys, or proof material.
+          </p>
+        </div>
+
         <div className="service-config-list">
           <label className="form-label">
-            University Issuer
+            <span>
+              University Issuer
+            </span>
 
             <input
+              type="url"
               value={
                 universityDraft
               }
@@ -264,19 +283,23 @@ export default function Settings({
               }
               placeholder="http://127.0.0.1:8101"
               spellCheck={false}
+              autoComplete="off"
             />
 
             <small className="field-help">
-              Used for education credential
+              Used for EducationCredentialV1
               issuance and issuer-definition
               authentication.
             </small>
           </label>
 
           <label className="form-label">
-            Employer Issuer
+            <span>
+              Employer Issuer
+            </span>
 
             <input
+              type="url"
               value={
                 employerDraft
               }
@@ -287,18 +310,23 @@ export default function Settings({
               }
               placeholder="http://127.0.0.1:8102"
               spellCheck={false}
+              autoComplete="off"
             />
 
             <small className="field-help">
-              Used for employment and income
-              credential issuance.
+              Used for
+              EmploymentIncomeCredentialV1
+              issuance.
             </small>
           </label>
 
           <label className="form-label">
-            Verifier Service
+            <span>
+              Verifier Service
+            </span>
 
             <input
+              type="url"
               value={
                 verifierDraft
               }
@@ -309,23 +337,31 @@ export default function Settings({
               }
               placeholder="http://127.0.0.1:8200"
               spellCheck={false}
+              autoComplete="off"
             />
 
             <small className="field-help">
-              Used to create verification
-              requests and submit presentations.
+              Used for verification request
+              operations and presentation
+              submission.
             </small>
           </label>
         </div>
 
         {configError && (
-          <div className="error-box">
+          <div
+            className="error-box"
+            role="alert"
+          >
             {configError}
           </div>
         )}
 
         {savedMessage && (
-          <div className="success-box">
+          <div
+            className="success-box"
+            role="status"
+          >
             {savedMessage}
           </div>
         )}
@@ -428,12 +464,15 @@ export default function Settings({
               </h3>
 
               <p>
-                Sensitive wallet material remains
-                inside the Rust backend.
+                Sensitive wallet material
+                remains inside Rust.
               </p>
             </div>
 
-            <span className="settings-lock">
+            <span
+              className="settings-lock"
+              aria-hidden="true"
+            >
               🔒
             </span>
           </div>
@@ -480,15 +519,16 @@ export default function Settings({
 
         <div>
           <h3>
-            Configuration note
+            Configuration behavior
           </h3>
 
           <p>
-            Service endpoint values are held in
-            the application state and used for
-            the current wallet session. They are
-            not part of credential or proof
-            material.
+            Demo service endpoints are kept
+            in application state for the
+            current session. They are not
+            stored in localStorage or
+            sessionStorage and are not part
+            of credential or proof material.
           </p>
         </div>
       </section>

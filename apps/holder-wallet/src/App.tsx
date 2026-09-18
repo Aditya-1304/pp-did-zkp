@@ -131,12 +131,12 @@ function LockedWallet({
       }
 
       /*
-       * The password exists temporarily in
-       * React state only while this operation
-       * is running. It is cleared immediately
-       * after authentication/creation.
+       * The password is only temporarily
+       * held by the React component while
+       * authentication is running.
        *
-       * It is not persisted by the frontend.
+       * It is never persisted by the
+       * frontend.
        */
       setPassword("");
       setConfirmPassword("");
@@ -148,8 +148,8 @@ function LockedWallet({
       );
 
       /*
-       * Also clear the password if the
-       * authentication attempt fails.
+       * Clear authentication material
+       * after a failed attempt as well.
        */
       setPassword("");
       setConfirmPassword("");
@@ -189,9 +189,10 @@ function LockedWallet({
           </h1>
 
           <p>
-            Your credential material and hidden
-            holder binding remain encrypted in
-            the local Rust wallet.
+            Your credential material and
+            hidden holder binding remain
+            encrypted in the local Rust
+            wallet.
           </p>
         </div>
 
@@ -200,10 +201,10 @@ function LockedWallet({
 
           <p>
             Your password is used temporarily
-            during wallet authentication and is
-            cleared from the interface after the
-            operation. It is not persisted by
-            the React frontend.
+            during wallet authentication and
+            is cleared from the interface after
+            the operation. It is not persisted
+            by the React frontend.
           </p>
         </div>
 
@@ -359,8 +360,7 @@ function Navigation({
             type="button"
             key={item.page}
             className={
-              currentPage ===
-              item.page
+              currentPage === item.page
                 ? "nav-item active"
                 : "nav-item"
             }
@@ -426,9 +426,13 @@ function App() {
     useState<Page>("dashboard");
 
   /*
-   * F1 keeps service configuration
-   * editable instead of hardcoding it
-   * into individual pages.
+   * F2 service configuration.
+   *
+   * These values intentionally live at
+   * application level so every page uses
+   * the same configuration.
+   *
+   * They are session state only.
    */
   const [
     universityUrl,
@@ -451,11 +455,6 @@ function App() {
     DEFAULT_VERIFIER_URL,
   );
 
-  /*
-   * Initialization errors are different from
-   * runtime errors that occur after the wallet
-   * has already been opened.
-   */
   const [
     initializationError,
     setInitializationError,
@@ -471,61 +470,53 @@ function App() {
   );
 
   const refreshStatus =
-  useCallback(
-    async () => {
-      try {
-        setInitializationError(null);
-
-        const next =
-          await walletStatus();
-
-        setStatus(next);
-
-        if (!next.unlocked) {
-          setCredentials([]);
-          setRuntimeError(null);
-          return;
-        }
-
+    useCallback(
+      async () => {
         try {
-          const summaries =
-            await listCredentialSummaries();
+          const next =
+            await walletStatus();
 
-          setCredentials(
-            summaries,
-          );
+          setStatus(next);
 
-          setRuntimeError(null);
-        } catch (value) {
-          setRuntimeError(
-            formatError(value),
-          );
-        }
-      } catch (value) {
-        /*
-         * At this point we cannot reliably
-         * distinguish the previous wallet state
-         * from the current one, so surface the
-         * problem as a runtime/global error.
-         *
-         * The app remains usable if the wallet
-         * state was already loaded.
-         */
-        if (status !== null) {
-          setRuntimeError(
-            formatError(value),
-          );
-        } else {
+          if (!next.unlocked) {
+            setCredentials([]);
+            setRuntimeError(null);
+            return;
+          }
+
+          try {
+            const summaries =
+              await listCredentialSummaries();
+
+            setCredentials(
+              summaries,
+            );
+
+            setRuntimeError(null);
+          } catch (value) {
+            setRuntimeError(
+              formatError(value),
+            );
+          }
+
           setInitializationError(
-            formatError(value),
+            null,
           );
+        } catch (value) {
+          if (status !== null) {
+            setRuntimeError(
+              formatError(value),
+            );
+          } else {
+            setInitializationError(
+              formatError(value),
+            );
+          }
         }
-      }
-    },
-    [status],
-  );
+      },
+      [status],
+    );
 
-  
   const refreshCredentials =
     useCallback(
       async () => {
@@ -585,9 +576,8 @@ function App() {
         void touchWalletActivity().catch(
           () => {
             /*
-             * The wallet may already have
-             * auto-locked. The status polling
-             * will detect the new state.
+             * Wallet auto-lock is handled
+             * through status polling.
              */
           },
         );
@@ -631,11 +621,6 @@ function App() {
           formatError(value),
         );
       }
-    };
-
-  const dismissRuntimeError =
-    () => {
-      setRuntimeError(null);
     };
 
   if (!status) {
@@ -815,8 +800,8 @@ function App() {
 
             <button
               type="button"
-              onClick={
-                dismissRuntimeError
+              onClick={() =>
+                setRuntimeError(null)
               }
               aria-label="Dismiss error"
             >
