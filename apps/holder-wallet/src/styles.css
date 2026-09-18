@@ -1637,30 +1637,6 @@ p {
 
 /* ---------- Consent ---------- */
 
-.consent-panel {
-  margin-top: 20px;
-  padding: 21px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: var(--shadow);
-}
-
-.consent-header {
-  margin-bottom: 18px;
-}
-
-.consent-header h2 {
-  margin-top: 5px;
-  font-size: 1.35rem;
-}
-
-.consent-header p {
-  margin-bottom: 0;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-}
-
 .consent-columns {
   display: grid;
   grid-template-columns:
@@ -1692,16 +1668,7 @@ p {
   margin-bottom: 13px;
 }
 
-.disclosure-icon {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  flex: 0 0 30px;
-  border-radius: 7px;
-  background: #f0f3f8;
-  font-size: 0.75rem;
-}
+
 
 .disclosure-card h3 {
   margin-bottom: 2px;
@@ -1715,13 +1682,6 @@ p {
   line-height: 1.4;
 }
 
-.disclosure-list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
 .disclosure-list li {
   display: flex;
@@ -1742,14 +1702,6 @@ p {
   font-size: 0.74rem;
 }
 
-.consent-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 19px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
 
 /* ---------- Result ---------- */
 
@@ -2272,16 +2224,7 @@ p {
 }
 
 
-/* ---------- Settings ---------- */
 
-.service-config-card {
-  margin-bottom: 15px;
-}
-
-.service-config-list {
-  display: grid;
-  gap: 15px;
-}
 
 .field-help {
   color: var(--text-muted);
@@ -2290,14 +2233,6 @@ p {
   line-height: 1.4;
 }
 
-.settings-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
 
 @media (max-width: 620px) {
   .global-runtime-error {
@@ -2323,64 +2258,6 @@ p {
   }
 }
 
-.disclosure-list {
-  display: grid;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-.disclosure-section {
-  padding: 16px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 14px;
-  background: var(--surface, #ffffff);
-}
-
-.disclosure-section-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.disclosure-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: #f1f5f9;
-  font-size: 18px;
-}
-
-.disclosure-section h4 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-.disclosure-section p {
-  margin: 0;
-  color: var(--muted, #64748b);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.disclosure-section ul {
-  margin: 12px 0 0 48px;
-  padding: 0;
-}
-
-.disclosure-section li {
-  margin-bottom: 6px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.disclosure-empty {
-  margin-top: 12px !important;
-  margin-left: 48px !important;
-}
 
 .consent-panel {
   margin-top: 20px;
