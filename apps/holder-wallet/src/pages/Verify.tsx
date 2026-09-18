@@ -5,7 +5,6 @@ import {
 import {
   approveAndCreatePresentation,
   cancelVerificationFlow,
-  createDemoVerificationRequest,
   inspectVerificationRequest,
 } from "../api";
 
@@ -42,14 +41,6 @@ function formatEpochDay(
     .slice(0, 10);
 }
 
-function formatNumber(
-  value: number,
-): string {
-  return new Intl.NumberFormat(
-    "en-IN",
-  ).format(value);
-}
-
 function formatError(
   value: unknown,
 ): string {
@@ -79,7 +70,7 @@ function formatError(
     return value;
   }
 
-  return "The operation could not be completed.";
+  return "The verification operation could not be completed.";
 }
 
 export default function Verify({
@@ -87,9 +78,6 @@ export default function Verify({
   universityUrl,
   employerUrl,
 }: VerifyProps) {
-  const [threshold, setThreshold] =
-    useState("800000");
-
   const [requestId, setRequestId] =
     useState("");
 
@@ -112,54 +100,6 @@ export default function Verify({
   const [error, setError] =
     useState<string | null>(null);
 
-  const createRequest = async () => {
-    const parsed = Number(
-      threshold,
-    );
-
-    if (
-      !Number.isSafeInteger(parsed) ||
-      parsed < 0
-    ) {
-      setError(
-        "Income threshold must be a non-negative safe integer.",
-      );
-
-      return;
-    }
-
-    setBusy(true);
-    setBusyMessage(
-      "Creating signed verification request...",
-    );
-    setError(null);
-    setInspection(null);
-    setVerification(null);
-
-    try {
-      const response =
-        await createDemoVerificationRequest(
-          {
-            verifier_base_url:
-              verifierUrl,
-            minimum_annual_income_inr:
-              parsed,
-          },
-        );
-
-      setRequestId(
-        response.request_id,
-      );
-    } catch (value) {
-      setError(
-        formatError(value),
-      );
-    } finally {
-      setBusy(false);
-      setBusyMessage(null);
-    }
-  };
-
   const inspectRequest = async () => {
     const normalizedId =
       requestId.trim();
@@ -174,7 +114,7 @@ export default function Verify({
 
     setBusy(true);
     setBusyMessage(
-      "Authenticating the verification request and issuer definitions...",
+      "Authenticating the verification request...",
     );
     setError(null);
     setInspection(null);
@@ -186,10 +126,13 @@ export default function Verify({
           {
             verifier_base_url:
               verifierUrl,
+
             request_id:
               normalizedId,
+
             university_base_url:
               universityUrl,
+
             employer_base_url:
               employerUrl,
           },
@@ -212,6 +155,9 @@ export default function Verify({
     }
 
     setBusy(true);
+    setBusyMessage(
+      "Declining the verification request...",
+    );
     setError(null);
 
     try {
@@ -226,6 +172,7 @@ export default function Verify({
       );
     } finally {
       setBusy(false);
+      setBusyMessage(null);
     }
   };
 
@@ -260,6 +207,14 @@ export default function Verify({
     }
   };
 
+  const resetVerification = () => {
+    setRequestId("");
+    setInspection(null);
+    setVerification(null);
+    setError(null);
+    setBusyMessage(null);
+  };
+
   return (
     <div className="page">
       <section className="page-header">
@@ -272,108 +227,87 @@ export default function Verify({
         </h2>
 
         <p>
-          Authenticate a signed verifier request,
-          review its policy, and approve a
-          privacy-preserving proof.
+          Review a signed verification request
+          before allowing your wallet to generate
+          a privacy-preserving proof.
         </p>
       </section>
 
-      <section className="verification-request-panel">
-        <div className="verification-request-header">
-          <div>
-            <h3>
-              Verification Request
-            </h3>
+      {!inspection &&
+        !verification && (
+          <section className="verification-request-panel">
+            <div className="verification-request-header">
+              <div>
+                <span className="section-kicker">
+                  STEP 1
+                </span>
 
-            <p>
-              Enter the signed request ID
-              received from the verifier.
-            </p>
-          </div>
+                <h3>
+                  Inspect a Verification Request
+                </h3>
 
-          <StatusBadge
-            label="REQUEST BASED"
-            tone="info"
-          />
-        </div>
+                <p>
+                  Enter the request ID provided by
+                  the verifier. The wallet will
+                  authenticate the request before
+                  showing its policy.
+                </p>
+              </div>
 
-        <div className="request-input-row">
-          <label className="form-label">
-            Verification Request ID
+              <StatusBadge
+                label="WAITING FOR REQUEST"
+                tone="info"
+              />
+            </div>
 
-            <input
-              value={requestId}
-              onChange={(event) =>
-                setRequestId(
-                  event.target.value,
-                )
-              }
-              placeholder="request-id"
-              className="mono"
-            />
-          </label>
+            <div className="request-input-row">
+              <label className="form-label">
+                Verification Request ID
 
-          <button
-            type="button"
-            className="primary-button request-button"
-            disabled={busy}
-            onClick={() =>
-              void inspectRequest()
-            }
-          >
-            Inspect Request
-          </button>
-        </div>
-      </section>
+                <input
+                  value={requestId}
+                  onChange={(event) =>
+                    setRequestId(
+                      event.target.value,
+                    )
+                  }
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter"
+                    ) {
+                      void inspectRequest();
+                    }
+                  }}
+                  placeholder="Enter request ID"
+                  className="mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </label>
 
-      <section className="developer-demo-panel">
-        <div>
-          <span className="section-kicker">
-            DEMO UTILITY
-          </span>
-
-          <h3>
-            Create signed demo request
-          </h3>
-
-          <p>
-            This temporary development utility
-            creates a real signed verification
-            request using the existing backend
-            command.
-          </p>
-        </div>
-
-        <div className="demo-request-controls">
-          <label className="form-label">
-            Minimum annual income (INR)
-
-            <input
-              inputMode="numeric"
-              value={threshold}
-              onChange={(event) =>
-                setThreshold(
-                  event.target.value,
-                )
-              }
-            />
-          </label>
-
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={busy}
-            onClick={() =>
-              void createRequest()
-            }
-          >
-            Create Signed Demo Request
-          </button>
-        </div>
-      </section>
+              <button
+                type="button"
+                className="primary-button request-button"
+                disabled={
+                  busy ||
+                  !requestId.trim()
+                }
+                onClick={() =>
+                  void inspectRequest()
+                }
+              >
+                Inspect Request
+              </button>
+            </div>
+          </section>
+        )}
 
       {busyMessage && (
-        <section className="proof-loading-panel">
+        <section
+          className="proof-loading-panel"
+          role="status"
+          aria-live="polite"
+        >
           <div className="loader" />
 
           <div>
@@ -382,15 +316,19 @@ export default function Verify({
             </strong>
 
             <p>
-              The wallet is processing the
-              operation locally.
+              The wallet is processing this
+              operation through the existing
+              local Rust flow.
             </p>
           </div>
         </section>
       )}
 
       {error && (
-        <div className="error-box large-error">
+        <div
+          className="error-box large-error"
+          role="alert"
+        >
           {error}
         </div>
       )}
@@ -401,16 +339,22 @@ export default function Verify({
             <div className="inspection-header">
               <div>
                 <span className="section-kicker">
-                  AUTHENTICATED REQUEST
+                  STEP 2
                 </span>
 
                 <h3>
-                  Verification policy
+                  Request Authenticated
                 </h3>
+
+                <p>
+                  The wallet authenticated the signed
+                  verifier request and resolved the
+                  issuer definitions.
+                </p>
               </div>
 
               <StatusBadge
-                label="AUTHENTICATED"
+                label="REQUEST AUTHENTICATED"
                 tone="success"
               />
             </div>
@@ -489,7 +433,7 @@ export default function Verify({
 
               <div className="inspection-item">
                 <span>
-                  Expires
+                  Expiry
                 </span>
 
                 <strong>
@@ -519,18 +463,27 @@ export default function Verify({
 
           <section className="policy-panel">
             <div className="policy-heading">
-              <span className="section-kicker">
-                REQUEST POLICY
-              </span>
+              <div>
+                <span className="section-kicker">
+                  STEP 3
+                </span>
 
-              <h3>
-                What must be proven
-              </h3>
+                <h3>
+                  Requested Policy
+                </h3>
+              </div>
+
+              <StatusBadge
+                label="REVIEW REQUIRED"
+                tone="warning"
+              />
             </div>
 
             <div className="policy-grid">
               <div className="policy-item">
-                <span>Education</span>
+                <span>
+                  Education
+                </span>
 
                 <strong>
                   ISCED{" "}
@@ -548,12 +501,14 @@ export default function Verify({
 
               <div className="policy-item">
                 <span>
-                  Annual Income
+                  Income
                 </span>
 
                 <strong>
                   ≥ ₹
-                  {formatNumber(
+                  {new Intl.NumberFormat(
+                    "en-IN",
+                  ).format(
                     inspection
                       .inspection
                       .minimum_annual_income_inr,
@@ -591,6 +546,53 @@ export default function Verify({
             </div>
           </section>
 
+          <section className="request-inspection-panel">
+            <div className="inspection-header">
+              <div>
+                <span className="section-kicker">
+                  ISSUER CONTEXT
+                </span>
+
+                <h3>
+                  Credential Issuers
+                </h3>
+
+                <p>
+                  These issuer identities are part
+                  of the authenticated request context.
+                </p>
+              </div>
+            </div>
+
+            <div className="inspection-grid">
+              <div className="inspection-item">
+                <span>
+                  Education Issuer DID
+                </span>
+
+                <strong className="mono">
+                  {
+                    inspection.inspection
+                      .education_issuer_did
+                  }
+                </strong>
+              </div>
+
+              <div className="inspection-item">
+                <span>
+                  Employment Issuer DID
+                </span>
+
+                <strong className="mono">
+                  {
+                    inspection.inspection
+                      .employment_issuer_did
+                  }
+                </strong>
+              </div>
+            </div>
+          </section>
+
           <ConsentPanel
             inspection={
               inspection.inspection
@@ -607,12 +609,28 @@ export default function Verify({
       )}
 
       {verification && (
-        <VerificationResult
-          result={verification.result}
-          proofGenerationMs={
-            verification.proof_generation_ms
-          }
-        />
+        <>
+          <VerificationResult
+            result={
+              verification.result
+            }
+            proofGenerationMs={
+              verification.proof_generation_ms
+            }
+          />
+
+          <div className="button-row">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={
+                resetVerification
+              }
+            >
+              Verify Another Request
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
