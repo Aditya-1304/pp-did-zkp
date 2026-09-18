@@ -2671,8 +2671,8 @@ button:disabled {
   gap: 16px;
   padding: 24px;
   border-radius: 18px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .verification-result-verdict.success {
@@ -2730,8 +2730,8 @@ button:disabled {
 .verification-result-meta > div {
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .verification-result-meta span {
@@ -2748,8 +2748,8 @@ button:disabled {
 .verification-result-card {
   padding: 20px;
   border-radius: 16px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .verification-result-section-heading {
@@ -2853,7 +2853,7 @@ button:disabled {
   gap: 12px;
   padding: 18px;
   border-radius: 15px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
 }
 
 .verification-result-privacy strong {
@@ -2872,8 +2872,8 @@ button:disabled {
   gap: 18px;
   padding: 28px;
   border-radius: 18px;
-  border: 1px dashed var(--border-color);
-  background: var(--surface-color);
+  border: 1px dashed var(--border);
+  background: var(--surface);
 }
 
 .verification-result-empty-icon {
@@ -3515,5 +3515,210 @@ button:disabled {
 
   .comparison-result {
     width: 100%;
+  }
+}
+
+
+/* =========================================================
+   F18 — Frontend Styling & Polish
+   Final UI polish layer
+   ========================================================= */
+
+:where(
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  .nav-link
+):focus-visible {
+  outline: 3px solid rgba(63, 111, 158, 0.28);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.62;
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(63, 111, 158, 0.14);
+}
+
+.feature-card,
+.flow-card,
+.service-card,
+.issuer-info-card,
+.research-chart-card,
+.research-environment,
+.research-methodology,
+.verifier-form-card,
+.verifier-request-section,
+.verifier-intro,
+.verifier-privacy-note {
+  box-shadow: 0 5px 20px rgba(31, 45, 61, 0.035);
+}
+
+.feature-card,
+.flow-card,
+.service-card,
+.issuer-info-card,
+.research-chart-card {
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.feature-card:hover,
+.flow-card:hover,
+.service-card:hover,
+.issuer-info-card:hover,
+.research-chart-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 24px rgba(31, 45, 61, 0.06);
+}
+
+.verifier-field input,
+.verifier-field select {
+  min-height: 42px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+
+.verifier-field input:hover,
+.verifier-field select:hover {
+  border-color: #bcc8d5;
+}
+
+.verifier-field input:focus,
+.verifier-field select:focus {
+  border-color: var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(63, 111, 158, 0.10);
+}
+
+.verifier-field input::placeholder {
+  color: var(--text-muted);
+}
+
+.demo-status-badge,
+.status-badge {
+  white-space: nowrap;
+}
+
+.demo-status-badge.success,
+.status-badge.success {
+  border-color: #cfe4d8;
+}
+
+.demo-status-badge.danger,
+.status-badge.danger {
+  border-color: #ecd1d1;
+}
+
+.demo-status-badge.warning,
+.status-badge.warning {
+  border-color: #eadfca;
+}
+
+.demo-status-badge.info,
+.status-badge.info {
+  border-color: #d2e0ed;
+}
+
+code,
+pre {
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    monospace;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.error-state {
+  box-shadow: 0 5px 18px rgba(164, 73, 73, 0.04);
+}
+
+.verification-result-loading {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.verification-result-empty {
+  color: var(--text);
+}
+
+details > summary {
+  cursor: pointer;
+}
+
+details > summary:focus-visible {
+  outline: 3px solid rgba(63, 111, 158, 0.22);
+  outline-offset: 3px;
+  border-radius: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .primary-button,
+  .secondary-button {
+    min-height: 44px;
+  }
+
+  .hero-actions .primary-button,
+  .hero-actions .secondary-button {
+    width: 100%;
+  }
+
+  .verifier-request-actions {
+    width: 100%;
+  }
+
+  .verifier-request-actions .secondary-button {
+    flex: 1;
+  }
+
+  .research-chart-card,
+  .research-environment,
+  .research-methodology {
+    padding: 18px;
   }
 }
