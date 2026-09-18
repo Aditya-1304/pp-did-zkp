@@ -1,5 +1,4 @@
 import type { VerificationRequestInspection } from "../types";
-import DisclosureList from "./DisclosureList";
 
 interface ConsentPanelProps {
   inspection: VerificationRequestInspection;
@@ -8,23 +7,104 @@ interface ConsentPanelProps {
   onApprove: () => void;
 }
 
+type DisclosureItemProps = {
+  children: React.ReactNode;
+};
+
+function DisclosureItem({
+  children,
+}: DisclosureItemProps) {
+  return (
+    <li>
+      <span className="disclosure-check">
+        ✓
+      </span>
+
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function DisclosureSection({
+  className,
+  icon,
+  title,
+  description,
+  children,
+}: {
+  className: string;
+  icon: string;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <article
+      className={`consent-disclosure ${className}`}
+    >
+      <div className="consent-disclosure-header">
+        <div className="consent-disclosure-icon">
+          {icon}
+        </div>
+
+        <div>
+          <span className="consent-disclosure-kicker">
+            PRIVACY
+          </span>
+
+          <h3>{title}</h3>
+
+          <p>{description}</p>
+        </div>
+      </div>
+
+      <ul className="consent-disclosure-list">
+        {children}
+      </ul>
+    </article>
+  );
+}
+
 export default function ConsentPanel({
   inspection,
   busy,
   onDecline,
   onApprove,
 }: ConsentPanelProps) {
-  return (
-    <section className="consent-panel">
-      <div className="consent-header">
-        <div>
-          <span className="eyebrow">Verification Consent</span>
+  const educationPolicy =
+    `Education requirement: ISCED ${inspection.minimum_isced_level}-${inspection.maximum_isced_level}`;
 
-          <h2>Review Before Sharing</h2>
+  const incomePolicy =
+    "Income requirement satisfied";
+
+  const sameHolderPolicy =
+    "Same hidden holder binding";
+
+  const educationValidity =
+    "Education credential currently valid";
+
+  const employmentValidity =
+    "Employment credential currently valid";
+
+  return (
+    <section
+      className="consent-panel"
+      aria-labelledby="consent-title"
+    >
+      <div className="consent-header">
+        <div className="consent-header-copy">
+          <span className="section-kicker">
+            FINAL PRIVACY DECISION
+          </span>
+
+          <h2 id="consent-title">
+            Review Before Sharing
+          </h2>
 
           <p>
-            Review what this verification request will reveal, prove
-            privately, and keep hidden.
+            Your wallet will generate a
+            zero-knowledge proof only after you
+            approve this request.
           </p>
         </div>
 
@@ -33,57 +113,127 @@ export default function ConsentPanel({
         </div>
       </div>
 
-      <div className="disclosure-list">
-        <div className="disclosure-section">
-          <div className="disclosure-section-header">
-            <span className="disclosure-icon">👁</span>
+      <div className="consent-privacy-summary">
+        <strong>
+          The verifier receives proof, not your
+          underlying private credential values.
+        </strong>
 
-            <div>
-              <h4>Verifier Will Learn</h4>
-              <p>
-                Information that will be directly disclosed.
-              </p>
-            </div>
-          </div>
+        <span>
+          Review each section before approving.
+        </span>
+      </div>
 
-          <DisclosureList items={inspection.will_reveal} />
+      <div className="consent-disclosure-grid">
+        <DisclosureSection
+          className="will-learn"
+          icon="◉"
+          title="Verifier Will Learn"
+          description="Information that can be disclosed as part of the verification result."
+        >
+          <DisclosureItem>
+            University issuer identity
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Employer issuer identity
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Credential profiles
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Verification policy
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Final policy result
+          </DisclosureItem>
+        </DisclosureSection>
+
+        <DisclosureSection
+          className="proved-privately"
+          icon="✓"
+          title="Proved Privately"
+          description="Facts established by the zero-knowledge proof without revealing their underlying values."
+        >
+          <DisclosureItem>
+            {educationPolicy}
+          </DisclosureItem>
+
+          <DisclosureItem>
+            {incomePolicy}
+          </DisclosureItem>
+
+          <DisclosureItem>
+            {sameHolderPolicy}
+          </DisclosureItem>
+
+          <DisclosureItem>
+            {educationValidity}
+          </DisclosureItem>
+
+          <DisclosureItem>
+            {employmentValidity}
+          </DisclosureItem>
+        </DisclosureSection>
+
+        <DisclosureSection
+          className="remains-hidden"
+          icon="●"
+          title="Remains Hidden"
+          description="Sensitive credential values and identifiers remain inside the holder wallet."
+        >
+          <DisclosureItem>
+            Exact annual income
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Exact ISCED value
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Holder link secret
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Complete education credential
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Complete employment credential
+          </DisclosureItem>
+
+          <DisclosureItem>
+            Revocation identifier
+          </DisclosureItem>
+        </DisclosureSection>
+      </div>
+
+      <div className="consent-security-note">
+        <div className="consent-security-icon">
+          🔐
         </div>
 
-        <div className="disclosure-section">
-          <div className="disclosure-section-header">
-            <span className="disclosure-icon">🔐</span>
+        <div>
+          <strong>
+            Privacy-preserving verification
+          </strong>
 
-            <div>
-              <h4>Proved Privately</h4>
-              <p>
-                Facts proven without revealing the underlying value.
-              </p>
-            </div>
-          </div>
-
-          <DisclosureList items={inspection.will_prove_privately} />
-        </div>
-
-        <div className="disclosure-section">
-          <div className="disclosure-section-header">
-            <span className="disclosure-icon">🙈</span>
-
-            <div>
-              <h4>Remains Hidden</h4>
-              <p>
-                Information that stays private from the verifier.
-              </p>
-            </div>
-          </div>
-
-          <DisclosureList items={inspection.kept_hidden} />
+          <p>
+            Approving this request allows the
+            existing wallet backend to generate
+            the proof. The underlying credential
+            values are not sent to this screen.
+          </p>
         </div>
       </div>
 
       <div className="consent-actions">
         <button
           type="button"
-          className="button button-secondary"
+          className="secondary-button"
           onClick={onDecline}
           disabled={busy}
         >
@@ -92,17 +242,19 @@ export default function ConsentPanel({
 
         <button
           type="button"
-          className="button button-primary"
+          className="primary-button consent-approve-button"
           onClick={onApprove}
           disabled={busy}
         >
-          {busy ? "Creating Proof..." : "Approve & Create Proof"}
+          {busy
+            ? "Generating Zero-Knowledge Proof..."
+            : "Approve & Generate Zero-Knowledge Proof"}
         </button>
       </div>
 
       <p className="consent-note">
-        Review the disclosure details carefully before approving the
-        verification request.
+        You can decline this request without
+        generating a proof.
       </p>
     </section>
   );
