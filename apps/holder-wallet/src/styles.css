@@ -1335,7 +1335,7 @@ p {
 
 .field-help {
   color: var(--text-muted);
-  font-size: 0.67rem;
+  font-size: 0.68rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -2092,8 +2092,6 @@ p {
   }
 
   .dashboard-grid,
-  .credential-grid,
-  .issuance-grid,
   .settings-grid,
   .consent-columns,
   .issuer-results {
@@ -2132,14 +2130,9 @@ p {
     font-size: 1.55rem;
   }
 
-  .page-hero,
-  .page-header-row {
+  .page-hero {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .page-header-row .primary-button {
-    width: 100%;
   }
 
   .request-input-row {
@@ -2158,14 +2151,8 @@ p {
     grid-template-columns: 1fr;
   }
 
-  .credential-detail {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
-
   .consent-actions {
     align-items: stretch;
-    flex-direction: column-reverse;
   }
 
   .consent-actions button {
@@ -2226,14 +2213,6 @@ p {
 
 
 
-.field-help {
-  color: var(--text-muted);
-  font-size: 0.68rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-
 @media (max-width: 620px) {
   .global-runtime-error {
     margin-left: 18px;
@@ -2245,15 +2224,6 @@ p {
   }
 
   .settings-actions button {
-    width: 100%;
-  }
-
-  .issuance-complete {
-    grid-template-columns: auto 1fr;
-  }
-
-  .issuance-complete button {
-    grid-column: 1 / -1;
     width: 100%;
   }
 }
