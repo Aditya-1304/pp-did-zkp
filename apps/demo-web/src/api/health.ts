@@ -14,19 +14,19 @@ export const healthServices: HealthServiceConfig[] = [
     name: "University Issuer",
     description:
       "Education credential issuer service.",
-    baseUrl: "http://127.0.0.1:8101",
+    baseUrl: "/api/university",
   },
   {
     name: "Employer Issuer",
     description:
       "Employment and income credential issuer service.",
-    baseUrl: "http://127.0.0.1:8102",
+    baseUrl: "/api/employer",
   },
   {
     name: "Verifier",
     description:
       "Verification request and proof verification service.",
-    baseUrl: "http://127.0.0.1:8200",
+    baseUrl: "/api/verifier",
   },
 ];
 

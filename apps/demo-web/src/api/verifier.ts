@@ -5,7 +5,7 @@ import type {
 } from "../types/verifier";
 
 const VERIFIER_BASE_URL =
-  "http://127.0.0.1:8200";
+  "/api/verifier";
 
 async function fetchJson<T>(
   url: string,
@@ -20,19 +20,23 @@ async function fetchJson<T>(
   });
 
   if (!response.ok) {
-    let message = `Verifier API returned ${response.status}.`;
+    let message =
+      `Verifier API returned ${response.status}.`;
 
     try {
-      const body = await response.json();
+      const body =
+        await response.json();
 
       if (
         body &&
-        typeof body.detail === "string"
+        typeof body.detail ===
+          "string"
       ) {
         message = body.detail;
       } else if (
         body &&
-        typeof body.message === "string"
+        typeof body.message ===
+          "string"
       ) {
         message = body.message;
       }

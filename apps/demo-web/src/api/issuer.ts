@@ -47,7 +47,7 @@ export const issuerServices: Record<
     role: "University Issuer",
     description:
       "Public information for the education credential issuer.",
-    baseUrl: "http://127.0.0.1:8101",
+    baseUrl: "/api/university",
     credentialProfile: "EducationCredentialV1",
   },
 
@@ -55,8 +55,9 @@ export const issuerServices: Record<
     role: "Employer Issuer",
     description:
       "Public information for the employment and income credential issuer.",
-    baseUrl: "http://127.0.0.1:8102",
-    credentialProfile: "EmploymentIncomeCredentialV1",
+    baseUrl: "/api/employer",
+    credentialProfile:
+      "EmploymentIncomeCredentialV1",
   },
 };
 
@@ -90,7 +91,8 @@ async function fetchJson(
       };
     }
 
-    const data: unknown = await response.json();
+    const data: unknown =
+      await response.json();
 
     return {
       state: "ONLINE",
@@ -154,9 +156,14 @@ export function extractIssuerDid(
   }
 
   const document =
-    didDocument as Record<string, unknown>;
+    didDocument as Record<
+      string,
+      unknown
+    >;
 
-  if (typeof document.id === "string") {
+  if (
+    typeof document.id === "string"
+  ) {
     return document.id;
   }
 
