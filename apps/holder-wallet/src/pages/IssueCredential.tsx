@@ -30,8 +30,7 @@ type IssuanceCardProps = {
   description: string;
   kind: IssuanceKind;
   issuerUrl: string;
-  defaultSubject: string;
-  defaultAuth: string;
+  subjectPlaceholder: string;
   onChanged: () => Promise<void>;
 };
 
@@ -72,37 +71,37 @@ function formatError(
     return value;
   }
 
-  return "The operation could not be completed.";
+  return "The issuance operation could not be completed.";
 }
 
-function getStageState(
+function getStageIndex(
   stage: IssuanceStage,
-  target: IssuanceStage,
-): "active" | "complete" | "pending" {
-  const order: IssuanceStage[] = [
+): number {
+  const stages: IssuanceStage[] = [
     "authenticate",
     "session_ready",
     "issuing",
     "stored",
   ];
 
+  return stages.indexOf(stage);
+}
+
+function getStageState(
+  currentStage: IssuanceStage,
+  targetStage: IssuanceStage,
+): "active" | "complete" | "pending" {
   const currentIndex =
-    order.indexOf(stage);
+    getStageIndex(currentStage);
 
   const targetIndex =
-    order.indexOf(target);
+    getStageIndex(targetStage);
 
-  if (
-    currentIndex >
-    targetIndex
-  ) {
+  if (currentIndex > targetIndex) {
     return "complete";
   }
 
-  if (
-    currentIndex ===
-    targetIndex
-  ) {
+  if (currentIndex === targetIndex) {
     return "active";
   }
 
@@ -127,13 +126,13 @@ function Stage({
     <div
       className={`issuance-stage ${state}`}
     >
-      <span>
+      <div className="issuance-stage-marker">
         {state === "complete"
           ? "✓"
           : number}
-      </span>
+      </div>
 
-      <div>
+      <div className="issuance-stage-copy">
         <strong>
           {title}
         </strong>
@@ -151,15 +150,14 @@ function IssuanceCard({
   description,
   kind,
   issuerUrl,
-  defaultSubject,
-  defaultAuth,
+  subjectPlaceholder,
   onChanged,
 }: IssuanceCardProps) {
   const [subject, setSubject] =
-    useState(defaultSubject);
+    useState("");
 
   const [authCode, setAuthCode] =
-    useState(defaultAuth);
+    useState("");
 
   const [pending, setPending] =
     useState<StartIssuanceResponse | null>(
@@ -180,8 +178,21 @@ function IssuanceCard({
   const [error, setError] =
     useState<string | null>(null);
 
+  const clearFeedback = () => {
+    setError(null);
+    setMessage(null);
+  };
+
   const begin = async () => {
-    if (!subject.trim()) {
+    clearFeedback();
+
+    const trimmedSubject =
+      subject.trim();
+
+    const trimmedAuthCode =
+      authCode.trim();
+
+    if (!trimmedSubject) {
       setError(
         "Enter a local subject reference.",
       );
@@ -189,7 +200,7 @@ function IssuanceCard({
       return;
     }
 
-    if (!authCode.trim()) {
+    if (!trimmedAuthCode) {
       setError(
         "Enter the demo authentication code.",
       );
@@ -198,42 +209,50 @@ function IssuanceCard({
     }
 
     setBusy(true);
-    setError(null);
-    setMessage(null);
-
-    /*
-     * Beginning the flow means we are
-     * performing issuer authentication.
-     */
     setStage("authenticate");
 
     try {
       const response =
         await startIssuance({
           kind,
-          issuer_base_url: issuerUrl,
+          issuer_base_url:
+            issuerUrl,
           local_subject_ref:
-            subject.trim(),
+            trimmedSubject,
           demo_auth_code:
-            authCode,
+            trimmedAuthCode,
         });
 
       /*
-       * The backend successfully created
-       * the issuance session.
+       * Authentication material is no longer
+       * needed by the React component after
+       * the backend accepts the request.
        */
+      setAuthCode("");
+
       setPending(response);
-      setStage("session_ready");
+
+      setStage(
+        "session_ready",
+      );
 
       setMessage(
-        "Issuer authenticated and issuance session created.",
+        "Issuer authentication succeeded. The issuance session is ready.",
       );
     } catch (value) {
-      setStage("authenticate");
+      setStage(
+        "authenticate",
+      );
 
       setError(
         formatError(value),
       );
+
+      /*
+       * Clear the authentication code
+       * after a failed attempt as well.
+       */
+      setAuthCode("");
     } finally {
       setBusy(false);
     }
@@ -244,44 +263,39 @@ function IssuanceCard({
       return;
     }
 
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+    clearFeedback();
 
-    /*
-     * We have moved from an established
-     * session into actual credential issuance.
-     */
+    setBusy(true);
     setStage("issuing");
 
     try {
-      await completeIssuance(
-        pending.flow_id,
-      );
+      const response =
+        await completeIssuance(
+          pending.flow_id,
+        );
 
       /*
-       * Only mark the credential as stored
-       * after the backend operation succeeds.
+       * The credential is considered stored
+       * only after the backend confirms the
+       * operation.
        */
       setStage("stored");
+
       setPending(null);
 
       setMessage(
-        "Credential finalized and encrypted in the local wallet.",
+        `Credential stored successfully. Record ${response.created_record_id} is now available in the local wallet.`,
       );
 
       await onChanged();
     } catch (value) {
-      /*
-       * The session may no longer be usable,
-       * but the credential was NOT confirmed
-       * as stored.
-       */
+      setStage(
+        "session_ready",
+      );
+
       setError(
         formatError(value),
       );
-
-      setStage("session_ready");
     } finally {
       setBusy(false);
     }
@@ -292,8 +306,9 @@ function IssuanceCard({
       return;
     }
 
+    clearFeedback();
+
     setBusy(true);
-    setError(null);
 
     try {
       await cancelIssuanceFlow(
@@ -301,7 +316,10 @@ function IssuanceCard({
       );
 
       setPending(null);
-      setStage("authenticate");
+
+      setStage(
+        "authenticate",
+      );
 
       setMessage(
         "Issuance session cancelled.",
@@ -315,24 +333,43 @@ function IssuanceCard({
     }
   };
 
-  const resetStoredState =
+  const resetForAnother =
     () => {
-      setStage("authenticate");
-      setMessage(null);
-      setError(null);
+      setStage(
+        "authenticate",
+      );
+
+      setPending(null);
+
+      setSubject("");
+
+      setAuthCode("");
+
+      clearFeedback();
     };
 
   return (
     <article className="issuance-card">
       <div className="issuance-card-header">
-        <div className="issuance-icon">
+        <div
+          className="issuance-icon"
+          aria-hidden="true"
+        >
           {kind === "education"
             ? "ED"
             : "EI"}
         </div>
 
-        <div>
-          <h3>{title}</h3>
+        <div className="issuance-card-heading">
+          <span className="issuance-card-kicker">
+            {kind === "education"
+              ? "UNIVERSITY ISSUER"
+              : "EMPLOYER ISSUER"}
+          </span>
+
+          <h3>
+            {title}
+          </h3>
 
           <p>
             {description}
@@ -384,7 +421,10 @@ function IssuanceCard({
 
       {stage === "stored" ? (
         <div className="issuance-complete">
-          <div className="issuance-complete-icon">
+          <div
+            className="issuance-complete-icon"
+            aria-hidden="true"
+          >
             ✓
           </div>
 
@@ -394,9 +434,9 @@ function IssuanceCard({
             </strong>
 
             <p>
-              The finalized credential is now
-              available in your encrypted local
-              wallet.
+              The finalized credential is
+              now available in your encrypted
+              local wallet.
             </p>
           </div>
 
@@ -404,26 +444,50 @@ function IssuanceCard({
             type="button"
             className="secondary-button"
             onClick={
-              resetStoredState
+              resetForAnother
             }
           >
             Issue Another
           </button>
         </div>
       ) : !pending ? (
-        <>
+        <div className="issuance-form">
+          <div className="issuance-form-intro">
+            <strong>
+              Authenticate with the issuer
+            </strong>
+
+            <p>
+              Provide only the local subject
+              reference and the demo
+              authentication code. Credential
+              claims are controlled by the
+              issuer.
+            </p>
+          </div>
+
           <label className="form-label">
             Local subject reference
 
             <input
+              type="text"
               value={subject}
-              onChange={(event) =>
+              onChange={(event) => {
                 setSubject(
                   event.target.value,
-                )
+                );
+              }}
+              placeholder={
+                subjectPlaceholder
               }
-              placeholder="uni-001"
+              autoComplete="off"
+              disabled={busy}
             />
+
+            <span className="field-help">
+              A local reference used by the
+              issuer's demo authentication flow.
+            </span>
           </label>
 
           <label className="form-label">
@@ -432,33 +496,58 @@ function IssuanceCard({
             <input
               type="password"
               value={authCode}
-              onChange={(event) =>
+              onChange={(event) => {
                 setAuthCode(
                   event.target.value,
-                )
-              }
+                );
+              }}
+              placeholder="Enter authentication code"
+              autoComplete="off"
+              disabled={busy}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter"
+                ) {
+                  void begin();
+                }
+              }}
             />
+
+            <span className="field-help">
+              Used only for the issuer
+              authentication request.
+            </span>
           </label>
 
           <button
             type="button"
             className="primary-button full"
-            disabled={busy}
-            onClick={() =>
-              void begin()
+            disabled={
+              busy ||
+              !subject.trim() ||
+              !authCode.trim()
             }
+            onClick={() => {
+              void begin();
+            }}
           >
             {busy
               ? "Authenticating..."
-              : "Start Issuance"}
+              : "Authenticate & Start Issuance"}
           </button>
-        </>
+        </div>
       ) : (
         <div className="issuance-pending">
           <div className="pending-header">
-            <span>
-              Issuance session ready
-            </span>
+            <div>
+              <span className="pending-kicker">
+                ISSUANCE SESSION
+              </span>
+
+              <strong>
+                Ready to issue credential
+              </strong>
+            </div>
 
             <span className="status-badge info">
               <span className="status-dot" />
@@ -491,6 +580,18 @@ function IssuanceCard({
 
             <div>
               <span>
+                Definition Digest
+              </span>
+
+              <strong className="mono">
+                {
+                  pending.issuer_definition_digest
+                }
+              </strong>
+            </div>
+
+            <div>
+              <span>
                 Session Expires
               </span>
 
@@ -502,57 +603,93 @@ function IssuanceCard({
             </div>
           </div>
 
-          <div className="issuance-explanation">
-            <strong>
-              Privacy-preserving issuance
-            </strong>
+          <section className="issuance-explanation">
+            <div className="issuance-explanation-heading">
+              <span
+                className="issuance-explanation-icon"
+                aria-hidden="true"
+              >
+                🔒
+              </span>
 
-            <p>
-              The issuer controls the
-              credential claims. The wallet
-              contributes its hidden holder
-              binding using blind issuance.
-              The hidden holder binding is
-              not revealed to the issuer.
-            </p>
-          </div>
+              <strong>
+                Privacy-preserving issuance
+              </strong>
+            </div>
+
+            <div className="issuance-privacy-points">
+              <div>
+                <span>1</span>
+
+                <p>
+                  The issuer controls the
+                  credential claims.
+                </p>
+              </div>
+
+              <div>
+                <span>2</span>
+
+                <p>
+                  The wallet contributes its
+                  hidden holder binding using
+                  blind issuance.
+                </p>
+              </div>
+
+              <div>
+                <span>3</span>
+
+                <p>
+                  The hidden holder binding is
+                  not revealed to the issuer.
+                </p>
+              </div>
+            </div>
+          </section>
 
           <div className="button-row">
             <button
               type="button"
               className="primary-button"
               disabled={busy}
-              onClick={() =>
-                void complete()
-              }
+              onClick={() => {
+                void complete();
+              }}
             >
               {busy
-                ? "Issuing..."
-                : "Complete Issuance"}
+                ? "Issuing Credential..."
+                : "Issue Credential"}
             </button>
 
             <button
               type="button"
               className="secondary-button"
               disabled={busy}
-              onClick={() =>
-                void cancel()
-              }
+              onClick={() => {
+                void cancel();
+              }}
             >
-              Cancel
+              Cancel Session
             </button>
           </div>
         </div>
       )}
 
       {message && (
-        <div className="success-box">
+        <div
+          className="success-box"
+          role="status"
+        >
           {message}
         </div>
       )}
 
       {error && (
-        <div className="error-box">
+        <div
+          className="error-box"
+          role="alert"
+        >
           {error}
         </div>
       )}
@@ -584,13 +721,17 @@ export default function IssueCredential({
       </section>
 
       <section className="issuer-authority-notice">
-        <div className="notice-icon">
+        <div
+          className="notice-icon"
+          aria-hidden="true"
+        >
           i
         </div>
 
         <div>
           <strong>
-            Claims are issuer-authoritative
+            Credential claims are
+            issuer-authoritative
           </strong>
 
           <p>
@@ -602,14 +743,35 @@ export default function IssueCredential({
         </div>
       </section>
 
+      <section className="issuance-privacy-banner">
+        <div
+          className="issuance-privacy-banner-icon"
+          aria-hidden="true"
+        >
+          🔐
+        </div>
+
+        <div>
+          <strong>
+            Blind issuance protects the
+            holder binding
+          </strong>
+
+          <p>
+            The wallet participates in
+            issuance without revealing its
+            hidden holder binding to the issuer.
+          </p>
+        </div>
+      </section>
+
       <div className="issuance-grid">
         <IssuanceCard
           title="Education Credential"
           description="Obtain an EducationCredentialV1 from the university issuer."
           kind="education"
           issuerUrl={universityUrl}
-          defaultSubject="uni-001"
-          defaultAuth="university-demo-001"
+          subjectPlaceholder="uni-001"
           onChanged={onChanged}
         />
 
@@ -618,8 +780,7 @@ export default function IssueCredential({
           description="Obtain an EmploymentIncomeCredentialV1 from the employer issuer."
           kind="employment"
           issuerUrl={employerUrl}
-          defaultSubject="emp-A17"
-          defaultAuth="employer-demo-A17"
+          subjectPlaceholder="emp-A17"
           onChanged={onChanged}
         />
       </div>

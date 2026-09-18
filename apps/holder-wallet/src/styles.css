@@ -1095,13 +1095,13 @@ p {
   color: var(--text-soft);
 }
 
-/* ---------- Issuance ---------- */
+ /* ---------- Issuance ---------- */
 
 .issuer-authority-notice {
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  margin-bottom: 18px;
+  margin-bottom: 13px;
   padding: 14px;
   background: var(--info-soft);
   border: 1px solid #d8e4fa;
@@ -1115,21 +1115,58 @@ p {
   place-items: center;
   flex: 0 0 27px;
   border-radius: 50%;
-  background: #dbe8fc;
+  background: #ffffff;
   color: var(--info);
+  font-size: 0.75rem;
   font-weight: 900;
 }
 
 .issuer-authority-notice strong {
   display: block;
-  margin-bottom: 2px;
-  font-size: 0.8rem;
+  margin-bottom: 3px;
+  font-size: 0.79rem;
 }
 
 .issuer-authority-notice p {
   margin: 0;
   color: var(--text-soft);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.issuance-privacy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 20px;
+  padding: 14px;
+  background: #f8faff;
+  border: 1px solid #dce4f1;
+  border-radius: 9px;
+}
+
+.issuance-privacy-banner-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  border-radius: 8px;
+  background: #e8eefb;
   font-size: 0.78rem;
+}
+
+.issuance-privacy-banner strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.79rem;
+}
+
+.issuance-privacy-banner p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.73rem;
+  line-height: 1.5;
 }
 
 .issuance-grid {
@@ -1140,10 +1177,8 @@ p {
 }
 
 .issuance-card {
-  display: grid;
-  align-content: start;
-  gap: 17px;
-  padding: 21px;
+  min-width: 0;
+  padding: 20px;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -1154,80 +1189,174 @@ p {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  margin-bottom: 18px;
 }
 
-.issuance-card-header h3 {
+.issuance-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  border: 1px solid #d4def6;
+  border-radius: 9px;
+  background: var(--blue-soft);
+  color: #405aab;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.issuance-card-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.issuance-card-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--blue);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.issuance-card-heading h3 {
   margin-bottom: 4px;
-  font-size: 1rem;
+  font-size: 0.98rem;
 }
 
-.issuance-card-header p {
+.issuance-card-heading p {
   margin: 0;
   color: var(--text-soft);
-  font-size: 0.79rem;
+  font-size: 0.73rem;
   line-height: 1.5;
 }
 
 .issuance-stage-list {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  margin-bottom: 18px;
 }
 
 .issuance-stage {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 9px;
-  border-radius: 7px;
+  min-height: 49px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fafbfc;
   color: var(--text-muted);
 }
 
-.issuance-stage > span {
-  width: 23px;
-  height: 23px;
+.issuance-stage-marker {
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  flex: 0 0 23px;
-  border: 1px solid var(--border);
+  flex: 0 0 28px;
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 800;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 850;
 }
 
-.issuance-stage strong,
-.issuance-stage small {
-  display: block;
+.issuance-stage-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 }
 
-.issuance-stage strong {
-  margin-bottom: 1px;
-  font-size: 0.77rem;
+.issuance-stage-copy strong {
+  font-size: 0.76rem;
+  line-height: 1.3;
 }
 
-.issuance-stage small {
-  font-size: 0.69rem;
+.issuance-stage-copy small {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  line-height: 1.35;
 }
 
 .issuance-stage.active {
   background: var(--blue-soft);
+  border-color: #d2dcf6;
   color: #40558d;
 }
 
-.issuance-stage.active > span {
+.issuance-stage.active
+  .issuance-stage-marker {
   border-color: #c8d4f5;
-  background: #ffffff;
   color: var(--blue);
+}
+
+.issuance-stage.active
+  .issuance-stage-copy
+  small {
+  color: #66769a;
 }
 
 .issuance-stage.complete {
   background: var(--green-soft);
+  border-color: #cde8d6;
   color: var(--green);
 }
 
-.issuance-stage.complete > span {
+.issuance-stage.complete
+  .issuance-stage-marker {
   border-color: #cce7d5;
+  background: #ffffff;
   color: var(--green);
+}
+
+.issuance-stage.complete
+  .issuance-stage-copy
+  small {
+  color: #5e7e69;
+}
+
+.issuance-stage.pending {
+  opacity: 0.65;
+}
+
+.issuance-form {
+  display: grid;
+  gap: 15px;
+}
+
+.issuance-form-intro {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.issuance-form-intro strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.78rem;
+}
+
+.issuance-form-intro p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.issuance-form .form-label {
+  gap: 6px;
+}
+
+.field-help {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .issuance-pending {
@@ -1241,51 +1370,322 @@ p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-  color: var(--text-soft);
-  font-size: 0.78rem;
-  font-weight: 750;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.pending-header > div {
+  min-width: 0;
+}
+
+.pending-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--blue);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pending-header strong {
+  display: block;
+  font-size: 0.82rem;
 }
 
 .pending-details {
   display: grid;
-  gap: 9px;
+  gap: 10px;
 }
 
 .pending-details > div {
   display: grid;
   gap: 4px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pending-details > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .pending-details span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.67rem;
+  font-weight: 700;
 }
 
 .pending-details strong {
   color: #3d495d;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .issuance-explanation {
-  margin: 14px 0;
-  padding: 12px;
+  margin: 15px 0;
+  padding: 14px;
+  border: 1px solid #dce4f1;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid var(--border);
+}
+
+.issuance-explanation-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.issuance-explanation-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
   border-radius: 7px;
+  background: var(--blue-soft);
+  font-size: 0.7rem;
 }
 
-.issuance-explanation strong {
-  font-size: 0.77rem;
+.issuance-explanation-heading strong {
+  font-size: 0.78rem;
 }
 
-.issuance-explanation p {
-  margin: 4px 0 0;
+.issuance-privacy-points {
+  display: grid;
+  gap: 9px;
+}
+
+.issuance-privacy-points > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.issuance-privacy-points > div > span {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.62rem;
+  font-weight: 850;
+}
+
+.issuance-privacy-points p {
+  margin: 0;
   color: var(--text-soft);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.issuance-complete {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #cde8d6;
+  border-radius: 9px;
+  background: var(--green-soft);
+}
+
+.issuance-complete-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--green);
+  font-weight: 900;
+}
+
+.issuance-complete strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #27623b;
+  font-size: 0.8rem;
+}
+
+.issuance-complete p {
+  margin: 0;
+  color: #527361;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.issuance-stage-marker {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 850;
+}
+
+.issuance-stage-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.issuance-stage-copy strong {
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.issuance-stage-copy small {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  line-height: 1.35;
+}
+
+.issuance-stage.active {
+  background: var(--blue-soft);
+  border-color: #d2dcf6;
+  color: #40558d;
+}
+
+.issuance-stage.active .issuance-stage-marker {
+  border-color: #c8d4f5;
+  color: var(--blue);
+}
+
+.issuance-stage.active .issuance-stage-copy small {
+  color: #66769a;
+}
+
+.issuance-stage.complete {
+  background: var(--green-soft);
+  border-color: #cde8d6;
+  color: var(--green);
+}
+
+.issuance-stage.complete .issuance-stage-marker {
+  border-color: #cce7d5;
+  background: #ffffff;
+  color: var(--green);
+}
+
+.issuance-stage.complete .issuance-stage-copy small {
+  color: #5e7e69;
+}
+
+.issuance-stage.pending {
+  opacity: 0.65;
+}
+
+.issuance-form {
+  display: grid;
+  gap: 15px;
+}
+
+.issuance-form-intro {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.issuance-form-intro strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.78rem;
+}
+
+.issuance-form-intro p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.72rem;
   line-height: 1.5;
+}
+
+.issuance-form .form-label {
+  gap: 6px;
+}
+
+.issuance-card-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.issuance-card-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--blue);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pending-header > div {
+  min-width: 0;
+}
+
+.pending-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--blue);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.issuance-explanation-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.issuance-explanation-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--blue-soft);
+  font-size: 0.7rem;
+}
+
+.issuance-privacy-points {
+  display: grid;
+  gap: 9px;
+}
+
+.issuance-privacy-points > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.issuance-privacy-points > div > span {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  border-radius: 50%;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.62rem;
+  font-weight: 850;
+}
+
+.issuance-privacy-points p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  line-height: 1.45;
 }
 
 /* ---------- Verification ---------- */
@@ -2398,5 +2798,39 @@ p {
 
   .credential-card-header .status-badge {
     font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 1050px) {
+  .issuance-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .issuance-card {
+    padding: 17px;
+  }
+
+  .issuance-stage {
+    min-height: 46px;
+  }
+
+  .pending-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .issuance-complete {
+    grid-template-columns: auto 1fr;
+  }
+
+  .issuance-complete button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .issuance-privacy-banner {
+    align-items: flex-start;
   }
 }
