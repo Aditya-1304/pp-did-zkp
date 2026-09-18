@@ -3109,3 +3109,411 @@ button:disabled {
     gap: 4px;
   }
 }
+
+
+/* ---------- F15 Research / Evaluation ---------- */
+
+.research-environment {
+  margin-top: 18px;
+  padding: 22px;
+
+  border: 1px solid var(--border);
+  border-radius: 14px;
+
+  background: var(--surface);
+}
+
+.research-environment-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.research-environment-heading h2 {
+  margin: 7px 0 0;
+  font-size: 1.05rem;
+}
+
+.research-source-badge {
+  padding: 6px 9px;
+
+  border: 1px solid #cfe0d7;
+  border-radius: 6px;
+
+  background: var(--green-soft);
+  color: var(--green);
+
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.research-environment-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.research-environment-grid > div {
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 9px;
+
+  padding: 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  background: var(--surface-soft);
+}
+
+.research-environment-grid svg {
+  grid-row: span 2;
+
+  color: var(--blue);
+}
+
+.research-environment-grid span {
+  color: var(--text-muted);
+  font-size: 0.61rem;
+}
+
+.research-environment-grid strong {
+  margin-top: 3px;
+
+  overflow-wrap: anywhere;
+
+  color: var(--text);
+  font-size: 0.67rem;
+}
+
+.research-scenario-card {
+  min-height: 190px;
+}
+
+.research-scenario-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: var(--blue);
+}
+
+.research-scenario-top span {
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.research-scenario-top svg {
+  color: var(--green);
+}
+
+.research-scenario-card > strong {
+  margin-top: 15px;
+
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.research-scenario-card > small {
+  margin-top: 8px;
+
+  color: var(--text-muted);
+  font-size: 0.61rem;
+  line-height: 1.5;
+}
+
+.scenario-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: auto;
+  padding-top: 13px;
+
+  border-top: 1px solid var(--border);
+}
+
+.scenario-stat span {
+  color: var(--text-muted);
+  font-size: 0.59rem;
+}
+
+.scenario-stat strong {
+  color: var(--text-soft);
+  font-size: 0.61rem;
+}
+
+.research-metric-value {
+  display: block;
+
+  margin-top: 17px;
+
+  color: var(--blue);
+
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 0.9rem;
+}
+
+.research-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 15px;
+}
+
+.research-chart-card {
+  padding: 22px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--surface);
+}
+
+.research-chart-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  margin-bottom: 22px;
+}
+
+.research-chart-heading h3 {
+  margin: 7px 0 0;
+
+  font-size: 0.92rem;
+}
+
+.research-chart-heading > svg {
+  color: var(--blue);
+}
+
+.benchmark-bars {
+  display: grid;
+  gap: 13px;
+}
+
+.benchmark-bar-row {
+  display: grid;
+  gap: 6px;
+}
+
+.benchmark-bar-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  font-size: 0.63rem;
+}
+
+.benchmark-bar-label span {
+  color: var(--text-muted);
+
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-weight: 700;
+}
+
+.benchmark-bar-label strong {
+  color: var(--text-soft);
+
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 0.6rem;
+}
+
+.benchmark-bar-track {
+  width: 100%;
+  height: 7px;
+
+  overflow: hidden;
+
+  border-radius: 5px;
+
+  background: var(--surface-soft);
+}
+
+.benchmark-bar-fill {
+  height: 100%;
+
+  border-radius: inherit;
+
+  background: var(--blue);
+}
+
+.research-comparison-card {
+  margin-top: 28px;
+}
+
+.comparison-result {
+  min-width: 190px;
+
+  align-self: center;
+
+  padding: 17px;
+
+  border: 1px solid #d7e2ed;
+  border-radius: 9px;
+
+  background: var(--blue-soft);
+}
+
+.comparison-result span,
+.comparison-result strong,
+.comparison-result small {
+  display: block;
+}
+
+.comparison-result span {
+  color: var(--text-muted);
+  font-size: 0.59rem;
+}
+
+.comparison-result strong {
+  margin-top: 6px;
+
+  color: var(--blue);
+
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 1.15rem;
+}
+
+.comparison-result small {
+  margin-top: 4px;
+
+  color: var(--text-muted);
+  font-size: 0.57rem;
+}
+
+.research-methodology {
+  width: min(
+    1080px,
+    calc(100% - 40px)
+  );
+
+  margin: 28px auto 0;
+
+  padding: 24px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--surface);
+}
+
+.research-methodology h2 {
+  margin: 7px 0 22px;
+
+  font-size: 1.15rem;
+}
+
+.research-methodology-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 12px;
+}
+
+.research-methodology-grid article {
+  padding: 18px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  background: var(--surface-soft);
+}
+
+.research-methodology-grid article > strong {
+  color: var(--blue);
+
+  font-family:
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 0.62rem;
+}
+
+.research-methodology-grid h3 {
+  margin: 13px 0 6px;
+
+  font-size: 0.8rem;
+}
+
+.research-methodology-grid p {
+  margin: 0;
+
+  color: var(--text-soft);
+
+  font-size: 0.66rem;
+  line-height: 1.6;
+}
+
+.research-b7-card {
+  margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+  .research-environment-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .research-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .research-methodology-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .research-environment-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .research-environment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .research-comparison-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .comparison-result {
+    width: 100%;
+  }
+}
