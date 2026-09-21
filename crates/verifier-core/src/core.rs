@@ -351,12 +351,41 @@ impl VerifierCore {
     }
 
     pub fn request_state(
-        &self,
-        request_id: &RequestId,
-        now: i64,
-    ) -> Result<VerificationRequestStateV1, VerifierCoreError> {
-        self.inner.requests.state(request_id, now)
-    }
+    &self,
+    request_id: &RequestId,
+    now: i64,
+) -> Result<
+    VerificationRequestStateV1,
+    VerifierCoreError,
+> {
+    self.inner
+        .requests
+        .state(
+            request_id,
+            now,
+        )
+}
+
+/*
+ * Demo/application result lookup.
+ *
+ * This does not alter the frozen proof protocol.
+ * VerificationResultV1 contains only verifier-safe
+ * result information and no holder secrets or raw
+ * presentation bytes.
+ */
+pub fn verification_result(
+    &self,
+    request_id: &RequestId,
+) -> Result<
+    VerificationResultV1,
+    VerifierCoreError,
+> {
+    self.inner
+        .requests
+        .result(request_id)
+}
+
 
     /// Verifies against the stored request and atomically consumes only a
     /// successful, trusted presentation.
@@ -505,74 +534,135 @@ impl VerifierCore {
 
         verify_decoded_presentation(&presentation, &schema, request)?;
 
-        let education_trusted = education_trust.is_trusted();
+        let education_trusted =
+    education_trust.is_trusted();
 
-        let employment_trusted = employment_trust.is_trusted();
+let employment_trusted =
+    employment_trust.is_trusted();
 
-        let trusted = education_trusted && employment_trusted;
+let trusted =
+    education_trusted
+        && employment_trusted;
 
-        let mut reason_codes = Vec::new();
+let mut reason_codes =
+    Vec::new();
 
-        if !education_trusted {
-            reason_codes.push("EDUCATION_ISSUER_NOT_TRUSTED".to_owned());
-        }
+if !education_trusted {
+    reason_codes.push(
+        "EDUCATION_ISSUER_NOT_TRUSTED"
+            .to_owned(),
+    );
+}
 
-        if !employment_trusted {
-            reason_codes.push("EMPLOYMENT_ISSUER_NOT_TRUSTED".to_owned());
-        }
+if !employment_trusted {
+    reason_codes.push(
+        "EMPLOYMENT_ISSUER_NOT_TRUSTED"
+            .to_owned(),
+    );
+}
 
-        // All hidden predicates were successfully verified as
-        // part of the composite cryptographic relation.
-        let policy_satisfied = true;
+/*
+ * Reaching this point means the composite
+ * cryptographic relation, including its
+ * hidden predicates, verified successfully.
+ */
+let policy_satisfied = true;
 
-        let overall = trusted && policy_satisfied;
+let overall =
+    trusted
+        && policy_satisfied;
 
-        if overall && !self.inner.requests.consume(&request.request_id, now)? {
-            return Err(VerifierCoreError::RequestAlreadyUsed);
-        }
+let result =
+    VerificationResultV1 {
+        version:
+            protocol::constants::
+                VERIFICATION_RESULT_VERSION
+                .to_owned(),
 
-        Ok(VerificationResultV1 {
-            version: protocol::constants::VERIFICATION_RESULT_VERSION.to_owned(),
-
-            request: RequestVerificationResultV1 {
+        request:
+            RequestVerificationResultV1 {
                 authenticated: true,
 
                 fresh: true,
 
                 not_expired: true,
 
-                not_previously_consumed: true,
+                not_previously_consumed:
+                    true,
             },
 
-            cryptographic_proof_valid: true,
+        cryptographic_proof_valid:
+            true,
 
-            issuers: vec![
-                issuer_result("education", education_trusted),
-                issuer_result("employment", employment_trusted),
-            ],
+        issuers: vec![
+            issuer_result(
+                "education",
+                education_trusted,
+            ),
 
-            holder_binding: HolderBindingVerificationResultV1 {
-                same_hidden_binding: true,
+            issuer_result(
+                "employment",
+                employment_trusted,
+            ),
+        ],
+
+        holder_binding:
+            HolderBindingVerificationResultV1 {
+                same_hidden_binding:
+                    true,
             },
 
-            predicates: PredicateVerificationResultV1 {
-                minimum_education_level: true,
+        predicates:
+            PredicateVerificationResultV1 {
+                minimum_education_level:
+                    true,
 
-                minimum_income: true,
+                minimum_income:
+                    true,
 
-                education_currently_valid: true,
+                education_currently_valid:
+                    true,
 
-                employment_currently_valid: true,
+                employment_currently_valid:
+                    true,
             },
 
-            revocation_status,
+        revocation_status,
 
-            policy_satisfied,
+        policy_satisfied,
 
-            overall,
+        overall,
 
-            reason_codes,
-        })
+        reason_codes,
+    };
+
+/*
+ * Only an accepted trusted presentation performs
+ * the one-way ISSUED -> CONSUMED transition.
+ *
+ * The transition and persistence of the safe
+ * VerificationResultV1 happen in one SQLite
+ * transaction so the browser cannot observe a
+ * consumed request without its result.
+ */
+if overall
+    && !self
+        .inner
+        .requests
+        .consume_with_result(
+            &request.request_id,
+            now,
+            &result,
+        )?
+{
+    return Err(
+        VerifierCoreError::
+            RequestAlreadyUsed,
+    );
+}
+
+Ok(result)
+
     }
 
     fn issuer_is_trusted(&self, material: &IssuerMaterial, now: i64) -> bool {

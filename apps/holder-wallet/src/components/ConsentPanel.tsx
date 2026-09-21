@@ -1,15 +1,28 @@
-import type { ReactNode } from "react";
-import type { VerificationRequestInspection } from "../types";
+import type {
+  ReactNode,
+} from "react";
+
+import type {
+  VerificationRequestInspection,
+} from "../types";
 
 interface ConsentPanelProps {
-  inspection: VerificationRequestInspection;
-  busy: boolean;
-  onDecline: () => void;
-  onApprove: () => void;
+  inspection:
+    VerificationRequestInspection;
+
+  busy:
+    boolean;
+
+  onDecline:
+    () => void;
+
+  onApprove:
+    () => void;
 }
 
 type DisclosureItemProps = {
-  children: ReactNode;
+  children:
+    ReactNode;
 };
 
 function DisclosureItem({
@@ -21,7 +34,9 @@ function DisclosureItem({
         ✓
       </span>
 
-      <span>{children}</span>
+      <span>
+        {children}
+      </span>
     </li>
   );
 }
@@ -33,11 +48,20 @@ function DisclosureSection({
   description,
   children,
 }: {
-  className: string;
-  icon: string;
-  title: string;
-  description: string;
-  children: ReactNode;
+  className:
+    string;
+
+  icon:
+    string;
+
+  title:
+    string;
+
+  description:
+    string;
+
+  children:
+    ReactNode;
 }) {
   return (
     <article
@@ -53,9 +77,13 @@ function DisclosureSection({
             PRIVACY
           </span>
 
-          <h3>{title}</h3>
+          <h3>
+            {title}
+          </h3>
 
-          <p>{description}</p>
+          <p>
+            {description}
+          </p>
         </div>
       </div>
 
@@ -72,21 +100,6 @@ export default function ConsentPanel({
   onDecline,
   onApprove,
 }: ConsentPanelProps) {
-  const educationPolicy =
-    "Education requirement satisfied";
-
-  const incomePolicy =
-    "Income requirement satisfied";
-
-  const sameHolderPolicy =
-    "Same hidden holder binding";
-
-  const educationValidity =
-    "Education credential currently valid";
-
-  const employmentValidity =
-    "Employment credential currently valid";
-
   return (
     <section
       className="consent-panel"
@@ -103,9 +116,10 @@ export default function ConsentPanel({
           </h2>
 
           <p>
-            Your wallet will generate a
-            zero-knowledge proof only after you
-            approve this request.
+            This disclosure summary was
+            constructed by the Rust wallet
+            after authenticating the verifier
+            request and issuer definitions.
           </p>
         </div>
 
@@ -116,12 +130,14 @@ export default function ConsentPanel({
 
       <div className="consent-privacy-summary">
         <strong>
-          The verifier receives proof, not your
+          The verifier receives proof and
+          verification outcomes, not your
           underlying private credential values.
         </strong>
 
         <span>
-          Review each section before approving.
+          Review the authenticated request
+          context before approving.
         </span>
       </div>
 
@@ -130,85 +146,69 @@ export default function ConsentPanel({
           className="will-learn"
           icon="◉"
           title="Verifier Will Learn"
-          description="Information that can be disclosed as part of the verification result."
+          description="Information and outcomes visible to the verifier."
         >
-          <DisclosureItem>
-            University issuer identity
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Employer issuer identity
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Credential profiles
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Verification policy
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Final policy result
-          </DisclosureItem>
+          {inspection
+            .will_reveal
+            .map(
+              (
+                item,
+              ) => (
+                <DisclosureItem
+                  key={
+                    item
+                  }
+                >
+                  {item}
+                </DisclosureItem>
+              ),
+            )}
         </DisclosureSection>
 
         <DisclosureSection
           className="proved-privately"
           icon="✓"
           title="Proved Privately"
-          description="Facts established by the zero-knowledge proof without revealing their underlying values."
+          description="Conditions established cryptographically without revealing their hidden source values."
         >
-          <DisclosureItem>
-            {educationPolicy}
-          </DisclosureItem>
-
-          <DisclosureItem>
-            {incomePolicy}
-          </DisclosureItem>
-
-          <DisclosureItem>
-            {sameHolderPolicy}
-          </DisclosureItem>
-
-          <DisclosureItem>
-            {educationValidity}
-          </DisclosureItem>
-
-          <DisclosureItem>
-            {employmentValidity}
-          </DisclosureItem>
+          {inspection
+            .will_prove_privately
+            .map(
+              (
+                item,
+              ) => (
+                <DisclosureItem
+                  key={
+                    item
+                  }
+                >
+                  {item}
+                </DisclosureItem>
+              ),
+            )}
         </DisclosureSection>
 
         <DisclosureSection
           className="remains-hidden"
           icon="●"
           title="Remains Hidden"
-          description="Sensitive credential values and identifiers remain inside the holder wallet."
+          description="Sensitive credential values and identifiers that remain inside the holder wallet."
         >
-          <DisclosureItem>
-            Exact annual income
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Exact ISCED value
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Holder link secret
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Complete education credential
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Complete employment credential
-          </DisclosureItem>
-
-          <DisclosureItem>
-            Revocation identifier
-          </DisclosureItem>
+          {inspection
+            .kept_hidden
+            .map(
+              (
+                item,
+              ) => (
+                <DisclosureItem
+                  key={
+                    item
+                  }
+                >
+                  {item}
+                </DisclosureItem>
+              ),
+            )}
         </DisclosureSection>
       </div>
 
@@ -223,10 +223,12 @@ export default function ConsentPanel({
           </strong>
 
           <p>
-            Approving this request allows the
-            existing wallet backend to generate
-            the proof. The underlying credential
-            values are not sent to this screen.
+            Approval invokes the existing
+            local Rust proof-generation flow.
+            React does not receive the raw
+            credentials, holder link secret,
+            witness material or presentation
+            bytes.
           </p>
         </div>
       </div>
@@ -235,8 +237,12 @@ export default function ConsentPanel({
         <button
           type="button"
           className="secondary-button"
-          onClick={onDecline}
-          disabled={busy}
+          onClick={
+            onDecline
+          }
+          disabled={
+            busy
+          }
         >
           Decline
         </button>
@@ -244,8 +250,12 @@ export default function ConsentPanel({
         <button
           type="button"
           className="primary-button consent-approve-button"
-          onClick={onApprove}
-          disabled={busy}
+          onClick={
+            onApprove
+          }
+          disabled={
+            busy
+          }
         >
           {busy
             ? "Generating Zero-Knowledge Proof..."
@@ -254,8 +264,8 @@ export default function ConsentPanel({
       </div>
 
       <p className="consent-note">
-        You can decline this request without
-        generating a proof.
+        Declining does not generate or submit a
+        presentation.
       </p>
     </section>
   );

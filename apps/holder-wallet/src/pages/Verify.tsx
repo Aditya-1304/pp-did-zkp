@@ -169,48 +169,68 @@ export default function Verify({
     }
   };
 
-  const approve = async () => {
+const approve =
+  async () => {
     if (!inspection) {
       return;
     }
 
-    setBusy(true);
-    setProofGenerating(true);
-    setError(null);
-    setVerification(null);
+    setBusy(
+      true,
+    );
+
+    setProofGenerating(
+      true,
+    );
+
+    setError(
+      null,
+    );
+
+    setVerification(
+      null,
+    );
 
     try {
-      /*
-       * IMPORTANT:
-       *
-       * Proof generation remains inside the
-       * existing Rust/Tauri backend command.
-       *
-       * React receives only the safe
-       * ApproveVerificationResponse after the
-       * backend completes.
-       *
-       * React never receives:
-       * - raw credentials
-       * - holder_link_secret
-       * - private keys
-       * - witness material
-       * - raw ZKP presentation bytes
-       */
       const response =
         await approveAndCreatePresentation(
           inspection.flow_id,
         );
 
-      setVerification(response);
-      setInspection(null);
+      setVerification(
+        response,
+      );
+
+      setInspection(
+        null,
+      );
     } catch (value) {
+      /*
+       * The Rust command deliberately takes the
+       * pending verification flow before proof
+       * generation/submission, making consent
+       * handles one-shot.
+       *
+       * Do not leave the old approval button active
+       * with an already-consumed flow_id.
+       */
+      setInspection(
+        null,
+      );
+
       setError(
-        formatError(value),
+        `${formatError(
+          value,
+        )} Inspect the verification request again before retrying.`,
       );
     } finally {
-      setProofGenerating(false);
-      setBusy(false);
+      setProofGenerating(
+        false,
+      );
+
+      setBusy(
+        false,
+      );
     }
   };
 

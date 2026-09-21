@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -425,6 +426,9 @@ function App() {
   const [page, setPage] =
     useState<Page>("dashboard");
 
+  const initializedRef =
+    useRef(false);
+
   /*
    * F2 service configuration.
    *
@@ -469,53 +473,76 @@ function App() {
     null,
   );
 
-  const refreshStatus =
-    useCallback(
-      async () => {
+const refreshStatus =
+  useCallback(
+    async () => {
+      try {
+        const next =
+          await walletStatus();
+
+        setStatus(
+          next,
+        );
+
+        initializedRef.current =
+          true;
+
+        setInitializationError(
+          null,
+        );
+
+        if (
+          !next.unlocked
+        ) {
+          setCredentials(
+            [],
+          );
+
+          setRuntimeError(
+            null,
+          );
+
+          return;
+        }
+
         try {
-          const next =
-            await walletStatus();
+          const summaries =
+            await listCredentialSummaries();
 
-          setStatus(next);
+          setCredentials(
+            summaries,
+          );
 
-          if (!next.unlocked) {
-            setCredentials([]);
-            setRuntimeError(null);
-            return;
-          }
-
-          try {
-            const summaries =
-              await listCredentialSummaries();
-
-            setCredentials(
-              summaries,
-            );
-
-            setRuntimeError(null);
-          } catch (value) {
-            setRuntimeError(
-              formatError(value),
-            );
-          }
-
-          setInitializationError(
+          setRuntimeError(
             null,
           );
         } catch (value) {
-          if (status !== null) {
-            setRuntimeError(
-              formatError(value),
-            );
-          } else {
-            setInitializationError(
-              formatError(value),
-            );
-          }
+          setRuntimeError(
+            formatError(
+              value,
+            ),
+          );
         }
-      },
-      [status],
-    );
+      } catch (value) {
+        if (
+          initializedRef.current
+        ) {
+          setRuntimeError(
+            formatError(
+              value,
+            ),
+          );
+        } else {
+          setInitializationError(
+            formatError(
+              value,
+            ),
+          );
+        }
+      }
+    },
+    [],
+  );
 
   const refreshCredentials =
     useCallback(
