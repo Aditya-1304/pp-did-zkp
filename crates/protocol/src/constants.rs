@@ -7,11 +7,23 @@
 /// textual version placed inside every production v1 verification request.
 pub const REQUEST_VERSION: &str = "PPDIDZKP-REQUEST-V1";
 
+/// Separately versioned request contract that explicitly requires B7.
+pub const REQUEST_B7_VERSION: &str = "PPDIDZKP-REQUEST-B7-V1";
+
 /// textual version placed inside every issuer credential definition.
 pub const ISSUER_DEFINITION_VERSION: &str = "IssuerCredentialDefinitionV1";
 
 /// proof profile selected by the frozen core protocol.
 pub const PROOF_PROFILE: &str = "credx-bbs-v1";
+
+/// Proof profile for signed requests that require private non-revocation.
+pub const B7_PROOF_PROFILE: &str = "credx-bbs-b7-v1";
+
+/// Envelope identifier kept separate from the frozen B5 presentation.
+pub const B7_PRESENTATION_ENVELOPE_VERSION: &str = "PPDIDZKP-PRESENTATION-B7-V1";
+
+/// Prototype ceiling on a signed request's accepted revocation-state age.
+pub const B7_MAX_REVOCATION_STATE_AGE_SECONDS: i64 = 86_400;
 
 /// validated credx package version.
 pub const CREDX_VERSION: &str = "0.2.1";
@@ -30,6 +42,9 @@ pub const JCS_INTEGER_MAX: i64 = 9_007_199_254_740_991;
 /// the terminating zero byte is part of the protocol.
 pub const REQUEST_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-REQUEST-V1\0";
 
+/// Domain separator for the signed request contract that requires B7.
+pub const REQUEST_B7_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-REQUEST-B7-V1\0";
+
 /// domain separator placed before canonical issuer-definition bytes.
 pub const ISSUER_DEFINITION_DIGEST_DOMAIN: &[u8] = b"PPDIDZKP-ISSUER-DEFINITION-V1\0";
 
@@ -47,6 +62,9 @@ pub const REQUEST_DEFAULT_LIFETIME_SECONDS: i64 = 300;
 
 /// prefix binding the complete request into the presentation schema.
 pub const REQUEST_SCHEMA_ID_PREFIX: &str = "ppdidzkp:req:v1:";
+
+/// Schema prefix for the separately versioned B7 request digest.
+pub const REQUEST_B7_SCHEMA_ID_PREFIX: &str = "ppdidzkp:req:b7:v1:";
 
 /// algorithm identifier used by definition and verifier request signatures.
 pub const SERVICE_SIGNATURE_ALGORITHM: &str = "Ed25519";
@@ -128,3 +146,9 @@ pub const REVOCATION_PRESENTATION_SCHEMA_DOMAIN: &[u8] =
     b"PPDIDZKP-REVOCATION-PRESENTATION-SCHEMA-V1\0";
 
 pub const REVOCATION_PRESENTATION_SCHEMA_ID_PREFIX: &str = "ppdidzkp:revocation:v1:";
+
+/// Domain separation for a B7 schema bound to the separately signed request contract.
+pub const B7_REVOCATION_PRESENTATION_SCHEMA_DOMAIN: &[u8] =
+    b"PPDIDZKP-REVOCATION-PRESENTATION-B7-V1\0";
+
+pub const B7_REVOCATION_PRESENTATION_SCHEMA_ID_PREFIX: &str = "ppdidzkp:revocation:b7:v1:";

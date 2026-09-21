@@ -1,41 +1,23 @@
 use axum::{
     Json, Router,
-    extract::{
-        Path,
-        State,
-    },
+    extract::{Path, State},
     http::StatusCode,
-    response::{
-        IntoResponse,
-        Response,
-    },
-    routing::{
-        get,
-        post,
-    },
+    response::{IntoResponse, Response},
+    routing::{get, post},
 };
 
 use domain_model::{
-    PresentationEnvelopeV1,
-    RequestId,
-    RequestStatus,
-    VerificationRequestStateV1,
-    VerificationResultV1,
-    VerifierRequestEnvelopeV1,
+    PresentationEnvelopeV1, RequestId, RequestStatus, VerificationRequestStateV1,
+    VerificationResultV1, VerifierRequestEnvelopeV1,
 };
 
 use serde::Serialize;
 
-use tokio::net::TcpListener;
-
 use crate::{
-    CreateVerificationRequestV1,
-    VerifierCore,
-    VerifierCoreError,
-    VerifierHealthResponseV1,
-    VerifierServeConfig,
-    load_verifier,
+    CreateVerificationRequestV1, VerifierCore, VerifierCoreError, VerifierHealthResponseV1,
+    VerifierServeConfig, load_verifier,
 };
+use tokio::net::TcpListener;
 
 /*
  * Canonical frozen B5 routes remain:
@@ -49,178 +31,72 @@ use crate::{
  * The /demo namespace is an application/demo
  * extension used only by the browser demonstration.
  */
-pub fn verifier_router(
-    verifier: VerifierCore,
-) -> Router {
+pub fn verifier_router(verifier: VerifierCore) -> Router {
     Router::new()
-        .route(
-            "/health",
-            get(health),
-        )
-        .route(
-            "/.well-known/did.json",
-            get(did_document),
-        )
-        .route(
-            "/v1/verification-requests",
-            post(create_request),
-        )
-        .route(
-            "/v1/verification-requests/{request_id}",
-            get(get_request),
-        )
-        .route(
-            "/v1/presentations",
-            post(submit_presentation),
-        )
+        .route("/health", get(health))
+        .route("/.well-known/did.json", get(did_document))
+        .route("/v1/verification-requests", post(create_request))
+        .route("/v1/verification-requests/{request_id}", get(get_request))
+        .route("/v1/presentations", post(submit_presentation))
         .route(
             "/demo/v1/verification-results/{request_id}",
-            get(
-                get_demo_verification_result,
-            ),
+            get(get_demo_verification_result),
         )
         .with_state(verifier)
 }
 
-pub async fn serve_verifier(
-    config: VerifierServeConfig,
-) -> Result<(), VerifierCoreError> {
-    let listen =
-        config.listen;
+pub async fn serve_verifier(config: VerifierServeConfig) -> Result<(), VerifierCoreError> {
+    let listen = config.listen;
 
-    let verifier =
-        load_verifier(
-            &config,
-        )?;
+    let verifier = load_verifier(&config)?;
 
-    let listener =
-        TcpListener::bind(
-            listen,
-        )
+    let listener = TcpListener::bind(listen)
         .await
-        .map_err(
-            |_| {
-                VerifierCoreError::
-                    StateMalformed
-            },
-        )?;
+        .map_err(|_| VerifierCoreError::StateMalformed)?;
 
-    axum::serve(
-        listener,
-        verifier_router(
-            verifier,
-        ),
-    )
-    .await
-    .map_err(
-        |_| {
-            VerifierCoreError::
-                StateMalformed
-        },
-    )
+    axum::serve(listener, verifier_router(verifier))
+        .await
+        .map_err(|_| VerifierCoreError::StateMalformed)
 }
 
-async fn health()
-    -> Json<
-        VerifierHealthResponseV1,
-    >
-{
-    Json(
-        VerifierHealthResponseV1 {
-            status: "ok",
+async fn health() -> Json<VerifierHealthResponseV1> {
+    Json(VerifierHealthResponseV1 {
+        status: "ok",
 
-            service:
-                crate::
-                    VERIFIER_SERVICE_ID,
-        },
-    )
+        service: crate::VERIFIER_SERVICE_ID,
+    })
 }
 
-async fn did_document(
-    State(verifier):
-        State<VerifierCore>,
-) -> Json<
-    did_resolver::DidDocument,
-> {
-    Json(
-        verifier.did_document(),
-    )
+async fn did_document(State(verifier): State<VerifierCore>) -> Json<did_resolver::DidDocument> {
+    Json(verifier.did_document())
 }
 
 async fn create_request(
-    State(verifier):
-        State<VerifierCore>,
+    State(verifier): State<VerifierCore>,
 
-    Json(options):
-        Json<
-            CreateVerificationRequestV1,
-        >,
-) -> Result<
-    Json<
-        VerifierRequestEnvelopeV1,
-    >,
-    ApiError,
-> {
-    Ok(
-        Json(
-            verifier.create_request(
-                options,
-                unix_seconds()?,
-            )?,
-        ),
-    )
+    Json(options): Json<CreateVerificationRequestV1>,
+) -> Result<Json<VerifierRequestEnvelopeV1>, ApiError> {
+    Ok(Json(verifier.create_request(options, unix_seconds()?)?))
 }
 
 async fn get_request(
-    State(verifier):
-        State<VerifierCore>,
+    State(verifier): State<VerifierCore>,
 
-    Path(request_id):
-        Path<String>,
-) -> Result<
-    Json<
-        VerificationRequestStateV1,
-    >,
-    ApiError,
-> {
-    let request_id =
-        parse_request_id(
-            request_id,
-        )?;
+    Path(request_id): Path<String>,
+) -> Result<Json<VerificationRequestStateV1>, ApiError> {
+    let request_id = parse_request_id(request_id)?;
 
-    Ok(
-        Json(
-            verifier.request_state(
-                &request_id,
-                unix_seconds()?,
-            )?,
-        ),
-    )
+    Ok(Json(verifier.request_state(&request_id, unix_seconds()?)?))
 }
 
 async fn submit_presentation(
-    State(verifier):
-        State<VerifierCore>,
+    State(verifier): State<VerifierCore>,
 
-    Json(envelope):
-        Json<
-            PresentationEnvelopeV1,
-        >,
-) -> Result<
-    Json<
-        VerificationResultV1,
-    >,
-    ApiError,
-> {
-    Ok(
-        Json(
-            verifier
-                .verify_presentation(
-                    &envelope,
-                    unix_seconds()?,
-                )?,
-        ),
-    )
+    Json(envelope): Json<PresentationEnvelopeV1>,
+) -> Result<Json<VerificationResultV1>, ApiError> {
+    Ok(Json(
+        verifier.verify_presentation(&envelope, unix_seconds()?)?,
+    ))
 }
 
 /*
@@ -233,63 +109,24 @@ async fn submit_presentation(
  * VerificationResultV1 generated by the verifier.
  */
 async fn get_demo_verification_result(
-    State(verifier):
-        State<VerifierCore>,
+    State(verifier): State<VerifierCore>,
 
-    Path(request_id):
-        Path<String>,
-) -> Result<
-    Json<
-        VerificationResultV1,
-    >,
-    ApiError,
-> {
-    let request_id =
-        parse_request_id(
-            request_id,
-        )?;
+    Path(request_id): Path<String>,
+) -> Result<Json<VerificationResultV1>, ApiError> {
+    let request_id = parse_request_id(request_id)?;
 
-    let state =
-        verifier.request_state(
-            &request_id,
-            unix_seconds()?,
-        )?;
+    let state = verifier.request_state(&request_id, unix_seconds()?)?;
 
-    if state.status
-        != RequestStatus::Consumed
-    {
-        return Err(
-            VerifierCoreError::
-                VerificationResultNotAvailable
-                .into(),
-        );
+    if state.status != RequestStatus::Consumed {
+        return Err(VerifierCoreError::VerificationResultNotAvailable.into());
     }
 
-    Ok(
-        Json(
-            verifier
-                .verification_result(
-                    &request_id,
-                )?,
-        ),
-    )
+    Ok(Json(verifier.verification_result(&request_id)?))
 }
 
-fn parse_request_id(
-    value: String,
-) -> Result<
-    RequestId,
-    ApiError,
-> {
+fn parse_request_id(value: String) -> Result<RequestId, ApiError> {
     RequestId::new(value)
-        .map_err(
-            |_| {
-                ApiError::bad_request(
-                    "INVALID_REQUEST_ID",
-                    "request id is invalid",
-                )
-            },
-        )
+        .map_err(|_| ApiError::bad_request("INVALID_REQUEST_ID", "request id is invalid"))
 }
 
 #[derive(Debug)]
@@ -300,14 +137,9 @@ struct ApiError {
 }
 
 impl ApiError {
-    fn bad_request(
-        code: &'static str,
-        message: &'static str,
-    ) -> Self {
+    fn bad_request(code: &'static str, message: &'static str) -> Self {
         Self {
-            status:
-                StatusCode::
-                    BAD_REQUEST,
+            status: StatusCode::BAD_REQUEST,
 
             code,
 
@@ -322,541 +154,330 @@ struct ApiErrorBody {
     message: &'static str,
 }
 
-impl From<
-    VerifierCoreError,
-> for ApiError {
-    fn from(
-        error: VerifierCoreError,
-    ) -> Self {
-        use crypto_adapter::
-            CryptoAdapterError;
+impl From<VerifierCoreError> for ApiError {
+    fn from(error: VerifierCoreError) -> Self {
+        use crypto_adapter::CryptoAdapterError;
 
         match error {
-            VerifierCoreError::
-                RequestNotFound =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            NOT_FOUND,
+            VerifierCoreError::RequestNotFound => Self {
+                status: StatusCode::NOT_FOUND,
 
-                    code:
-                        "REQUEST_NOT_FOUND",
+                code: "REQUEST_NOT_FOUND",
 
-                    message:
-                        "verification request was not found",
-                }
+                message: "verification request was not found",
+            },
+
+            VerifierCoreError::RequestAlreadyUsed
+            | VerifierCoreError::RequestNotIssued {
+                status: RequestStatus::Consumed,
+            } => Self {
+                status: StatusCode::CONFLICT,
+
+                code: "REQUEST_ALREADY_CONSUMED",
+
+                message: "verification request has already been consumed",
+            },
+
+            VerifierCoreError::VerificationResultNotAvailable => Self {
+                status: StatusCode::CONFLICT,
+
+                code: "VERIFICATION_RESULT_NOT_AVAILABLE",
+
+                message: "verification result is not available",
+            },
+
+            VerifierCoreError::RequestNotIssued {
+                status: RequestStatus::Expired,
+            }
+            | VerifierCoreError::RequestExpired => Self {
+                status: StatusCode::GONE,
+
+                code: "REQUEST_EXPIRED",
+
+                message: "verification request has expired",
+            },
+
+            VerifierCoreError::RequestNotIssued {
+                status: RequestStatus::Issued,
+            } => Self::bad_request(
+                "INVALID_REQUEST",
+                "verification request is in an invalid state",
+            ),
+
+            VerifierCoreError::RequestContextMismatch => Self::bad_request(
+                "REQUEST_CONTEXT_MISMATCH",
+                "presentation context does not match stored request",
+            ),
+
+            VerifierCoreError::InvalidIncomeThreshold => {
+                Self::bad_request("INVALID_POLICY", "minimum income threshold is unsupported")
             }
 
-            VerifierCoreError::
-                RequestAlreadyUsed
-            | VerifierCoreError::
-                RequestNotIssued {
-                    status:
-                        RequestStatus::
-                            Consumed,
-                } =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            CONFLICT,
+            VerifierCoreError::Crypto(CryptoAdapterError::PresentationTooLarge) => Self {
+                status: StatusCode::PAYLOAD_TOO_LARGE,
 
-                    code:
-                        "REQUEST_ALREADY_CONSUMED",
+                code: "PRESENTATION_TOO_LARGE",
 
-                    message:
-                        "verification request has already been consumed",
-                }
-            }
+                message: "presentation exceeds supported size",
+            },
 
-            VerifierCoreError::
-                VerificationResultNotAvailable =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            CONFLICT,
-
-                    code:
-                        "VERIFICATION_RESULT_NOT_AVAILABLE",
-
-                    message:
-                        "verification result is not available",
-                }
-            }
-
-            VerifierCoreError::
-                RequestNotIssued {
-                    status:
-                        RequestStatus::
-                            Expired,
-                }
-            | VerifierCoreError::
-                RequestExpired =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            GONE,
-
-                    code:
-                        "REQUEST_EXPIRED",
-
-                    message:
-                        "verification request has expired",
-                }
-            }
-
-            VerifierCoreError::
-                RequestNotIssued {
-                    status:
-                        RequestStatus::
-                            Issued,
-                } =>
-            {
-                Self::bad_request(
-                    "INVALID_REQUEST",
-
-                    "verification request is in an invalid state",
-                )
-            }
-
-            VerifierCoreError::
-                RequestContextMismatch =>
-            {
-                Self::bad_request(
-                    "REQUEST_CONTEXT_MISMATCH",
-
-                    "presentation context does not match stored request",
-                )
-            }
-
-            VerifierCoreError::
-                InvalidIncomeThreshold =>
-            {
-                Self::bad_request(
-                    "INVALID_POLICY",
-
-                    "minimum income threshold is unsupported",
-                )
-            }
-
-            VerifierCoreError::Crypto(
-                CryptoAdapterError::
-                    PresentationTooLarge,
-            ) =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            PAYLOAD_TOO_LARGE,
-
-                    code:
-                        "PRESENTATION_TOO_LARGE",
-
-                    message:
-                        "presentation exceeds supported size",
-                }
-            }
-
-            VerifierCoreError::Crypto(
-                CryptoAdapterError::
-                    PresentationDeserializationFailed,
-            ) =>
-            {
+            VerifierCoreError::Crypto(CryptoAdapterError::PresentationDeserializationFailed) => {
                 Self::bad_request(
                     "PRESENTATION_DESERIALIZATION_FAILED",
-
                     "presentation could not be decoded",
                 )
             }
 
-            VerifierCoreError::Crypto(
-                CryptoAdapterError::
-                    PresentationStructureInvalid,
-            ) =>
-            {
+            VerifierCoreError::Crypto(CryptoAdapterError::PresentationStructureInvalid) => {
                 Self::bad_request(
                     "PRESENTATION_STRUCTURE_INVALID",
-
                     "presentation structure is invalid",
                 )
             }
 
-            VerifierCoreError::Crypto(
-                CryptoAdapterError::
-                    PresentationCryptoInvalid,
-            ) =>
-            {
+            VerifierCoreError::Crypto(CryptoAdapterError::PresentationCryptoInvalid) => Self {
+                status: StatusCode::UNPROCESSABLE_ENTITY,
+
+                code: "PRESENTATION_CRYPTO_INVALID",
+
+                message: "cryptographic presentation verification failed",
+            },
+
+            VerifierCoreError::Crypto(CryptoAdapterError::RequestValueOutsideProfileDomain {
+                ..
+            }) => Self::bad_request(
+                "INVALID_REQUEST_DOMAIN",
+                "verification request contains a value outside its credential profile domain",
+            ),
+
+            VerifierCoreError::RequestAuth(request_auth::RequestAuthError::RequestExpired) => {
                 Self {
-                    status:
-                        StatusCode::
-                            UNPROCESSABLE_ENTITY,
+                    status: StatusCode::GONE,
 
-                    code:
-                        "PRESENTATION_CRYPTO_INVALID",
+                    code: "REQUEST_EXPIRED",
 
-                    message:
-                        "cryptographic presentation verification failed",
+                    message: "verification request has expired",
                 }
             }
 
-            VerifierCoreError::
-                RequestAuth(
-                    request_auth::
-                        RequestAuthError::
-                            RequestExpired,
-                ) =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            GONE,
+            VerifierCoreError::RequestAuth(
+                request_auth::RequestAuthError::SignatureInvalid
+                | request_auth::RequestAuthError::InvalidVerificationKey
+                | request_auth::RequestAuthError::UnsupportedSignatureAlgorithm
+                | request_auth::RequestAuthError::VerificationMethodVerifierMismatch
+                | request_auth::RequestAuthError::VerifierDidMismatch,
+            ) => Self::bad_request(
+                "VERIFIER_SIGNATURE_INVALID",
+                "verifier request authentication failed",
+            ),
 
-                    code:
-                        "REQUEST_EXPIRED",
-
-                    message:
-                        "verification request has expired",
-                }
-            }
-
-            VerifierCoreError::
-                RequestAuth(
-                    request_auth::
-                        RequestAuthError::
-                            SignatureInvalid
-                    | request_auth::
-                        RequestAuthError::
-                            InvalidVerificationKey
-                    | request_auth::
-                        RequestAuthError::
-                            UnsupportedSignatureAlgorithm
-                    | request_auth::
-                        RequestAuthError::
-                            VerificationMethodVerifierMismatch
-                    | request_auth::
-                        RequestAuthError::
-                            VerifierDidMismatch,
-                ) =>
-            {
-                Self::bad_request(
-                    "VERIFIER_SIGNATURE_INVALID",
-
-                    "verifier request authentication failed",
-                )
-            }
-
-            VerifierCoreError::
-                RequestAuth(
-                    request_auth::
-                        RequestAuthError::
-                            Did(_),
-                ) =>
-            {
+            VerifierCoreError::RequestAuth(request_auth::RequestAuthError::Did(_)) => {
                 Self::bad_request(
                     "VERIFIER_DID_RESOLUTION_FAILED",
-
                     "verifier DID authentication failed",
                 )
             }
 
-            VerifierCoreError::
-                RequestAuth(_) =>
-            {
-                Self::bad_request(
-                    "INVALID_REQUEST",
+            VerifierCoreError::RequestAuth(_) => Self::bad_request(
+                "INVALID_REQUEST",
+                "verification request authentication failed",
+            ),
 
-                    "verification request authentication failed",
-                )
+            VerifierCoreError::IssuerMaterialInvalid => Self::bad_request(
+                "ISSUER_DEFINITION_INVALID",
+                "issuer credential definition is invalid",
+            ),
+
+            VerifierCoreError::TrustedIssuerUnavailable => Self {
+                status: StatusCode::FORBIDDEN,
+
+                code: "ISSUER_NOT_TRUSTED",
+
+                message: "a required issuer is not currently trusted",
+            },
+
+            VerifierCoreError::Protocol(protocol::ProtocolError::UnsupportedProofProfile {
+                ..
+            }) => Self::bad_request("UNSUPPORTED_PROOF_PROFILE", "proof profile is unsupported"),
+
+            VerifierCoreError::Protocol(protocol::ProtocolError::UnsupportedRequestVersion {
+                ..
+            }) => Self::bad_request(
+                "INVALID_REQUEST",
+                "verification request version is unsupported",
+            ),
+
+            VerifierCoreError::Protocol(_) => {
+                Self::bad_request("INVALID_REQUEST", "verification protocol input is invalid")
             }
 
-            VerifierCoreError::
-                IssuerMaterialInvalid =>
-            {
-                Self::bad_request(
-                    "ISSUER_DEFINITION_INVALID",
+            VerifierCoreError::RevocationStateInvalid => Self {
+                status: StatusCode::UNPROCESSABLE_ENTITY,
 
-                    "issuer credential definition is invalid",
-                )
-            }
+                code: "REVOCATION_STATE_INVALID",
 
-            VerifierCoreError::
-                TrustedIssuerUnavailable =>
-            {
-                Self {
-                    status:
-                        StatusCode::
-                            FORBIDDEN,
+                message: "issuer revocation state is invalid",
+            },
 
-                    code:
-                        "ISSUER_NOT_TRUSTED",
+            VerifierCoreError::RevocationStateStale => Self {
+                status: StatusCode::SERVICE_UNAVAILABLE,
 
-                    message:
-                        "a required issuer is not currently trusted",
-                }
-            }
+                code: "REVOCATION_STATE_STALE",
 
-            VerifierCoreError::Protocol(
-                protocol::
-                    ProtocolError::
-                        UnsupportedProofProfile {
-                            ..
-                        },
-            ) =>
-            {
-                Self::bad_request(
-                    "UNSUPPORTED_PROOF_PROFILE",
+                message: "issuer revocation state is older than the verifier freshness limit",
+            },
 
-                    "proof profile is unsupported",
-                )
-            }
+            VerifierCoreError::RevocationStateRollback => Self {
+                status: StatusCode::CONFLICT,
 
-            VerifierCoreError::Protocol(
-                protocol::
-                    ProtocolError::
-                        UnsupportedRequestVersion {
-                            ..
-                        },
-            ) =>
-            {
-                Self::bad_request(
-                    "INVALID_REQUEST",
+                code: "REVOCATION_STATE_ROLLBACK",
 
-                    "verification request version is unsupported",
-                )
-            }
+                message: "issuer revocation state is older than a previously accepted state",
+            },
 
-            VerifierCoreError::
-                Protocol(_) =>
-            {
-                Self::bad_request(
-                    "INVALID_REQUEST",
+            VerifierCoreError::RevocationStateConflict => Self {
+                status: StatusCode::CONFLICT,
 
-                    "verification protocol input is invalid",
-                )
-            }
+                code: "REVOCATION_STATE_CONFLICT",
+
+                message: "issuer published conflicting states at the same sequence",
+            },
 
             _ => Self {
-                status:
-                    StatusCode::
-                        INTERNAL_SERVER_ERROR,
+                status: StatusCode::INTERNAL_SERVER_ERROR,
 
-                code:
-                    "INTERNAL_ERROR",
+                code: "INTERNAL_ERROR",
 
-                message:
-                    "verifier could not complete the request",
+                message: "verifier could not complete the request",
             },
         }
     }
 }
 
-impl IntoResponse
-    for ApiError
-{
-    fn into_response(
-        self,
-    ) -> Response {
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
         (
             self.status,
+            Json(ApiErrorBody {
+                code: self.code,
 
-            Json(
-                ApiErrorBody {
-                    code:
-                        self.code,
-
-                    message:
-                        self.message,
-                },
-            ),
+                message: self.message,
+            }),
         )
             .into_response()
     }
 }
 
-fn unix_seconds()
-    -> Result<i64, ApiError>
-{
-    use std::time::{
-        SystemTime,
-        UNIX_EPOCH,
-    };
+fn unix_seconds() -> Result<i64, ApiError> {
+    use std::time::{SystemTime, UNIX_EPOCH};
 
-    let seconds =
-        SystemTime::now()
-            .duration_since(
-                UNIX_EPOCH,
-            )
-            .map_err(
-                |_| {
-                    ApiError {
-                        status:
-                            StatusCode::
-                                INTERNAL_SERVER_ERROR,
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| ApiError {
+            status: StatusCode::INTERNAL_SERVER_ERROR,
 
-                        code:
-                            "INTERNAL_ERROR",
+            code: "INTERNAL_ERROR",
 
-                        message:
-                            "system clock is unavailable",
-                    }
-                },
-            )?
-            .as_secs();
+            message: "system clock is unavailable",
+        })?
+        .as_secs();
 
-    i64::try_from(
-        seconds,
-    )
-    .map_err(
-        |_| {
-            ApiError {
-                status:
-                    StatusCode::
-                        INTERNAL_SERVER_ERROR,
+    i64::try_from(seconds).map_err(|_| ApiError {
+        status: StatusCode::INTERNAL_SERVER_ERROR,
 
-                code:
-                    "INTERNAL_ERROR",
+        code: "INTERNAL_ERROR",
 
-                message:
-                    "system clock is unavailable",
-            }
-        },
-    )
+        message: "system clock is unavailable",
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use crypto_adapter::
-        CryptoAdapterError;
+    use crypto_adapter::CryptoAdapterError;
 
     #[test]
     fn replay_has_stable_consumed_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::
-                    RequestAlreadyUsed,
-            );
+        let error = ApiError::from(VerifierCoreError::RequestAlreadyUsed);
 
-        assert_eq!(
-            error.status,
-            StatusCode::CONFLICT,
-        );
+        assert_eq!(error.status, StatusCode::CONFLICT,);
 
-        assert_eq!(
-            error.code,
-            "REQUEST_ALREADY_CONSUMED",
-        );
+        assert_eq!(error.code, "REQUEST_ALREADY_CONSUMED",);
     }
 
     #[test]
     fn unavailable_result_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::
-                    VerificationResultNotAvailable,
-            );
+        let error = ApiError::from(VerifierCoreError::VerificationResultNotAvailable);
 
-        assert_eq!(
-            error.status,
-            StatusCode::CONFLICT,
-        );
+        assert_eq!(error.status, StatusCode::CONFLICT,);
 
-        assert_eq!(
-            error.code,
-            "VERIFICATION_RESULT_NOT_AVAILABLE",
-        );
+        assert_eq!(error.code, "VERIFICATION_RESULT_NOT_AVAILABLE",);
     }
 
     #[test]
     fn oversized_presentation_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::Crypto(
-                    CryptoAdapterError::
-                        PresentationTooLarge,
-                ),
-            );
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationTooLarge,
+        ));
 
-        assert_eq!(
-            error.status,
-            StatusCode::
-                PAYLOAD_TOO_LARGE,
-        );
+        assert_eq!(error.status, StatusCode::PAYLOAD_TOO_LARGE,);
 
-        assert_eq!(
-            error.code,
-            "PRESENTATION_TOO_LARGE",
-        );
+        assert_eq!(error.code, "PRESENTATION_TOO_LARGE",);
     }
 
     #[test]
     fn malformed_presentation_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::Crypto(
-                    CryptoAdapterError::
-                        PresentationDeserializationFailed,
-                ),
-            );
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationDeserializationFailed,
+        ));
 
-        assert_eq!(
-            error.code,
-            "PRESENTATION_DESERIALIZATION_FAILED",
-        );
+        assert_eq!(error.code, "PRESENTATION_DESERIALIZATION_FAILED",);
     }
 
     #[test]
     fn structurally_invalid_presentation_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::Crypto(
-                    CryptoAdapterError::
-                        PresentationStructureInvalid,
-                ),
-            );
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationStructureInvalid,
+        ));
 
-        assert_eq!(
-            error.code,
-            "PRESENTATION_STRUCTURE_INVALID",
-        );
+        assert_eq!(error.code, "PRESENTATION_STRUCTURE_INVALID",);
     }
 
     #[test]
     fn invalid_crypto_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::Crypto(
-                    CryptoAdapterError::
-                        PresentationCryptoInvalid,
-                ),
-            );
+        let error = ApiError::from(VerifierCoreError::Crypto(
+            CryptoAdapterError::PresentationCryptoInvalid,
+        ));
 
-        assert_eq!(
-            error.code,
-            "PRESENTATION_CRYPTO_INVALID",
-        );
+        assert_eq!(error.code, "PRESENTATION_CRYPTO_INVALID",);
     }
 
     #[test]
     fn unavailable_trusted_issuer_has_stable_error_code() {
-        let error =
-            ApiError::from(
-                VerifierCoreError::
-                    TrustedIssuerUnavailable,
-            );
+        let error = ApiError::from(VerifierCoreError::TrustedIssuerUnavailable);
 
-        assert_eq!(
-            error.status,
-            StatusCode::FORBIDDEN,
-        );
+        assert_eq!(error.status, StatusCode::FORBIDDEN,);
 
-        assert_eq!(
-            error.code,
-            "ISSUER_NOT_TRUSTED",
-        );
+        assert_eq!(error.code, "ISSUER_NOT_TRUSTED",);
+    }
+
+    #[test]
+    fn revocation_lifecycle_errors_have_stable_http_codes() {
+        let stale = ApiError::from(VerifierCoreError::RevocationStateStale);
+        assert_eq!(stale.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(stale.code, "REVOCATION_STATE_STALE");
+
+        let rollback = ApiError::from(VerifierCoreError::RevocationStateRollback);
+        assert_eq!(rollback.status, StatusCode::CONFLICT);
+        assert_eq!(rollback.code, "REVOCATION_STATE_ROLLBACK");
+
+        let conflict = ApiError::from(VerifierCoreError::RevocationStateConflict);
+        assert_eq!(conflict.status, StatusCode::CONFLICT);
+        assert_eq!(conflict.code, "REVOCATION_STATE_CONFLICT");
+
+        let invalid = ApiError::from(VerifierCoreError::RevocationStateInvalid);
+        assert_eq!(invalid.status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(invalid.code, "REVOCATION_STATE_INVALID");
     }
 }

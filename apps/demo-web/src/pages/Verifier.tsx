@@ -113,7 +113,7 @@ function getStatusTone(
 ):
   | "success"
   | "danger"
-  | "neutral" {
+  | "info" {
   switch (status) {
     case "CONSUMED":
       return "success";
@@ -123,7 +123,7 @@ function getStatusTone(
 
     case "ISSUED":
     default:
-      return "neutral";
+      return "info";
   }
 }
 

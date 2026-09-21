@@ -4,7 +4,9 @@
 //! across implementations. integer-valued data is therefore constrained to the
 //! project's exact jcs-safe range before rfc 8785 serialization.
 
-use domain_model::{IssuerCredentialDefinitionV1, RevocationStateV1, VerificationRequestV1};
+use domain_model::{
+    IssuerCredentialDefinitionV1, RevocationStateV1, VerificationRequestB7V1, VerificationRequestV1,
+};
 
 use serde_json::Value;
 
@@ -48,6 +50,17 @@ pub fn validate_request_jcs_integers(request: &VerificationRequestV1) -> Result<
     Ok(())
 }
 
+/// checks the B7 extension's numeric freshness policy and its embedded B5 request.
+pub fn validate_request_b7_jcs_integers(
+    request: &VerificationRequestB7V1,
+) -> Result<(), ProtocolError> {
+    validate_request_jcs_integers(&request.base_request)?;
+    validate_jcs_integer(
+        "maximum_state_age_seconds",
+        request.maximum_state_age_seconds,
+    )
+}
+
 /// validates all integer-valued members of an issuer definition.
 ///
 /// the backend public snapshot is represented as opaque json in the domain
@@ -65,6 +78,15 @@ pub fn validate_issuer_definition_jcs_integers(
 /// serializes a request into its exact rfc 8785 byte representation.
 pub fn canonicalize_request_v1(request: &VerificationRequestV1) -> Result<Vec<u8>, ProtocolError> {
     validate_request_jcs_integers(request)?;
+
+    serde_json_canonicalizer::to_vec(request).map_err(|_| ProtocolError::CanonicalizationFailed)
+}
+
+/// serializes the complete separately versioned B7 request for signing.
+pub fn canonicalize_request_b7_v1(
+    request: &VerificationRequestB7V1,
+) -> Result<Vec<u8>, ProtocolError> {
+    validate_request_b7_jcs_integers(request)?;
 
     serde_json_canonicalizer::to_vec(request).map_err(|_| ProtocolError::CanonicalizationFailed)
 }

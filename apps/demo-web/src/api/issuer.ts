@@ -33,35 +33,35 @@ export type IssuerPublicData = {
 
   health: {
     state:
-      IssuerEndpointState;
+    IssuerEndpointState;
 
     responseTimeMs:
-      number | null;
+    number | null;
 
     data:
-      unknown | null;
+    unknown | null;
   };
 
   did: {
     state:
-      IssuerEndpointState;
+    IssuerEndpointState;
 
     responseTimeMs:
-      number | null;
+    number | null;
 
     data:
-      unknown | null;
+    unknown | null;
   };
 
   credentialDefinition: {
     state:
-      IssuerEndpointState;
+    IssuerEndpointState;
 
     responseTimeMs:
-      number | null;
+    number | null;
 
     data:
-      unknown | null;
+    unknown | null;
   };
 };
 
@@ -70,46 +70,46 @@ export const issuerServices:
     IssuerRole,
     IssuerServiceConfig
   > = {
-    "University Issuer": {
-      role:
-        "University Issuer",
+  "University Issuer": {
+    role:
+      "University Issuer",
 
-      description:
-        "Public information for the education credential issuer.",
+    description:
+      "Public information for the education credential issuer.",
 
-      baseUrl:
-        "/api/university",
+    baseUrl:
+      "/api/university",
 
-      credentialProfile:
-        "EducationCredentialV1",
-    },
+    credentialProfile:
+      "EducationCredentialV1",
+  },
 
-    "Employer Issuer": {
-      role:
-        "Employer Issuer",
+  "Employer Issuer": {
+    role:
+      "Employer Issuer",
 
-      description:
-        "Public information for the employment and income credential issuer.",
+    description:
+      "Public information for the employment and income credential issuer.",
 
-      baseUrl:
-        "/api/employer",
+    baseUrl:
+      "/api/employer",
 
-      credentialProfile:
-        "EmploymentIncomeCredentialV1",
-    },
-  };
+    credentialProfile:
+      "EmploymentIncomeCredentialV1",
+  },
+};
 
 async function fetchJson(
   url: string,
 ): Promise<{
   state:
-    IssuerEndpointState;
+  IssuerEndpointState;
 
   responseTimeMs:
-    number | null;
+  number | null;
 
   data:
-    unknown | null;
+  unknown | null;
 }> {
   const startedAt =
     performance.now();
@@ -134,13 +134,12 @@ async function fetchJson(
     const responseTimeMs =
       Math.round(
         performance.now()
-          - startedAt,
+        - startedAt,
       );
 
     if (!response.ok) {
       throw createApiError(
         response.status,
-        response.statusText,
       );
     }
 
@@ -169,7 +168,7 @@ async function fetchJson(
       responseTimeMs:
         Math.round(
           performance.now()
-            - startedAt,
+          - startedAt,
         ),
 
       data: null,
@@ -182,7 +181,7 @@ export async function fetchIssuerPublicData(
 ): Promise<IssuerPublicData> {
   const service =
     issuerServices[
-      role
+    role
     ];
 
   const [
@@ -231,23 +230,23 @@ export function extractIssuerDid(
 ): string | null {
   if (
     typeof didDocument
-      !== "object"
+    !== "object"
     || didDocument
-      === null
+    === null
   ) {
     return null;
   }
 
   const document =
     didDocument as
-      Record<
-        string,
-        unknown
-      >;
+    Record<
+      string,
+      unknown
+    >;
 
   if (
     typeof document.id
-      === "string"
+    === "string"
   ) {
     return document.id;
   }
@@ -270,24 +269,24 @@ export function extractCredentialDefinitionId(
 ): string | null {
   if (
     typeof credentialDefinition
-      !== "object"
+    !== "object"
     || credentialDefinition
-      === null
+    === null
   ) {
     return null;
   }
 
   const envelope =
     credentialDefinition as
-      Record<
-        string,
-        unknown
-      >;
+    Record<
+      string,
+      unknown
+    >;
 
   if (
     typeof envelope
       .definition_digest
-      === "string"
+    === "string"
   ) {
     return envelope
       .definition_digest;

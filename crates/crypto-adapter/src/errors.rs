@@ -34,6 +34,16 @@ pub enum CryptoAdapterError {
     #[error("numeric field {field} cannot be represented by the pinned backend: {value}")]
     BackendIntegerOutOfRange { field: &'static str, value: i64 },
 
+    #[error(
+        "request field {field} is outside its credential profile domain [{minimum}, {maximum}]: {value}"
+    )]
+    RequestValueOutsideProfileDomain {
+        field: &'static str,
+        minimum: i64,
+        maximum: i64,
+        value: i64,
+    },
+
     #[error("backend credential schema construction failed for {profile}")]
     BackendSchemaConstructionFailed { profile: &'static str },
 

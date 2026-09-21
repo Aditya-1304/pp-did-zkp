@@ -41,14 +41,17 @@ pub use issuer::{
 pub use issuer_public::BbsIssuerPublic;
 
 pub use presentation::{
-    DecodedPresentation, create_compound_presentation, decode_presentation_bounded,
-    verify_decoded_presentation,
+    DecodedPresentation, create_compound_presentation, decode_b7_presentation_bounded,
+    decode_presentation_bounded, verify_decoded_b7_presentation, verify_decoded_presentation,
 };
 
 pub use revocation::{
-    compile_revocation_presentation_schema, create_revocation_checked_presentation,
+    compile_b7_revocation_presentation_schema, compile_revocation_presentation_schema,
+    create_b7_revocation_checked_presentation, create_revocation_checked_presentation,
     current_revocation_accumulator, refresh_credential_revocation_witness, revoke_revocation_id,
-    verify_revocation_checked_presentation,
+    verify_b7_revocation_checked_presentation, verify_revocation_checked_presentation,
 };
 
-pub use statement_compiler::{CompiledPresentationSchema, compile_presentation_schema};
+pub use statement_compiler::{
+    CompiledPresentationSchema, compile_presentation_schema, validate_request_profile_domains,
+};

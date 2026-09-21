@@ -63,6 +63,11 @@ impl CommandError {
                 "The verifier request could not be authenticated.",
             ),
 
+            WalletError::RequestProfileDomainInvalid => Self::new(
+                "REQUEST_PROFILE_DOMAIN_INVALID",
+                "The verifier request contains values outside the supported credential ranges.",
+            ),
+
             WalletError::IssuerDefinitionAuthenticationFailed => Self::new(
                 "ISSUER_DEFINITION_INVALID",
                 "An issuer credential definition could not be authenticated.",

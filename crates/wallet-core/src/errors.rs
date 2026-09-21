@@ -76,6 +76,9 @@ pub enum WalletError {
     #[error("verifier request authentication failed")]
     RequestAuthenticationFailed,
 
+    #[error("verifier request contains a value outside its credential profile domain")]
+    RequestProfileDomainInvalid,
+
     #[error("issuer credential definition authentication failed")]
     IssuerDefinitionAuthenticationFailed,
 

@@ -81,7 +81,7 @@ function EndpointStatus({
               ? "success"
               : state === "OFFLINE"
                 ? "danger"
-                : "neutral"
+                : "info"
           }
         />
       </div>
@@ -160,7 +160,7 @@ export default function UniversityIssuer() {
             {loading ? (
               <StatusBadge
                 label="CHECKING"
-                tone="neutral"
+                tone="info"
               />
             ) : (
               <StatusBadge

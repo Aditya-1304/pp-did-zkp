@@ -42,7 +42,7 @@ use crate::{
         education_issuer_schema_matches, employment_issuer_schema_matches, to_backend_isize,
     },
     compile_presentation_schema, create_compound_presentation, decode_presentation_bounded,
-    verify_decoded_presentation,
+    validate_request_profile_domains, verify_decoded_presentation,
 };
 
 pub const FULL_DISCLOSURE_BASELINE_VERSION: &str = "PPDIDZKP-BENCHMARK-FULL-DISCLOSURE-V1";
@@ -511,6 +511,7 @@ fn validate_benchmark_inputs(
     request: &VerificationRequestV1,
 ) -> Result<(), CryptoAdapterError> {
     validate_request_v1(request)?;
+    validate_request_profile_domains(request)?;
 
     validate_frozen_layout().map_err(|_| CryptoAdapterError::ProfileLayoutInvariantViolation)?;
 

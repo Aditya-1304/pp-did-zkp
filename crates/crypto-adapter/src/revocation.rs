@@ -30,25 +30,30 @@ use credx::{
 
 use credential_profiles::indexes;
 
-use domain_model::{RevocationStateEnvelopeV1, VerificationRequestV1};
+use domain_model::{
+    PresentationEnvelopeB7V1, RevocationStateEnvelopeV1, VerificationRequestB7V1,
+    VerificationRequestV1,
+};
 
 use indexmap::IndexMap;
 
 use protocol::{
     REVOCATION_EDUCATION, REVOCATION_EMPLOYMENT, REVOCATION_STATEMENT_COUNT,
-    decode_base64url_exact, decode_request_nonce, encode_base64url_no_pad,
-    revocation_presentation_schema_id,
+    b7_revocation_presentation_schema_id, decode_base64url_exact, decode_request_nonce,
+    encode_base64url_no_pad, request_digest_b7_v1, revocation_presentation_schema_id,
+    validate_request_b7_v1,
 };
 
 use protocol::constants::{
-    MAX_PRESENTATION_BASE64URL_CHARS, MAX_PRESENTATION_DECODED_BYTES,
-    PRESENTATION_ENVELOPE_VERSION, PROOF_PROFILE, REVOCATION_ACCUMULATOR_BYTES,
+    B7_PRESENTATION_ENVELOPE_VERSION, MAX_PRESENTATION_BASE64URL_CHARS,
+    MAX_PRESENTATION_DECODED_BYTES, PRESENTATION_ENVELOPE_VERSION, PROOF_PROFILE,
+    REVOCATION_ACCUMULATOR_BYTES,
 };
 
 use crate::{
     BbsCredential, BbsIssuerPublic, BbsIssuerSecretState, CompiledPresentationSchema,
-    CryptoAdapterError, compile_presentation_schema, decode_presentation_bounded,
-    verify_decoded_presentation,
+    CryptoAdapterError, compile_presentation_schema, decode_b7_presentation_bounded,
+    decode_presentation_bounded, verify_decoded_b7_presentation, verify_decoded_presentation,
 };
 
 /// Returns the issuer's current dynamic accumulator.
@@ -142,6 +147,51 @@ pub fn compile_revocation_presentation_schema(
     education_state: &RevocationStateEnvelopeV1,
     employment_state: &RevocationStateEnvelopeV1,
 ) -> Result<CompiledPresentationSchema, CryptoAdapterError> {
+    ensure_revocation_definitions_accepted(request, education_state, employment_state)?;
+    let schema_id = revocation_presentation_schema_id(request, education_state, employment_state)?;
+
+    compile_revocation_relation(
+        education_public,
+        employment_public,
+        request,
+        education_state,
+        employment_state,
+        schema_id,
+    )
+}
+
+/// Builds the separately versioned B7 relation from a signed B7 request.
+pub fn compile_b7_revocation_presentation_schema(
+    education_public: &BbsIssuerPublic,
+    employment_public: &BbsIssuerPublic,
+    request: &VerificationRequestB7V1,
+    education_state: &RevocationStateEnvelopeV1,
+    employment_state: &RevocationStateEnvelopeV1,
+) -> Result<CompiledPresentationSchema, CryptoAdapterError> {
+    validate_request_b7_v1(request)?;
+    ensure_revocation_definitions_accepted(
+        &request.base_request,
+        education_state,
+        employment_state,
+    )?;
+    let schema_id =
+        b7_revocation_presentation_schema_id(request, education_state, employment_state)?;
+
+    compile_revocation_relation(
+        education_public,
+        employment_public,
+        &request.base_request,
+        education_state,
+        employment_state,
+        schema_id,
+    )
+}
+
+fn ensure_revocation_definitions_accepted(
+    request: &VerificationRequestV1,
+    education_state: &RevocationStateEnvelopeV1,
+    employment_state: &RevocationStateEnvelopeV1,
+) -> Result<(), CryptoAdapterError> {
     if !request
         .policy
         .education
@@ -160,6 +210,17 @@ pub fn compile_revocation_presentation_schema(
         return Err(CryptoAdapterError::RevocationDefinitionNotAccepted { slot: "employment" });
     }
 
+    Ok(())
+}
+
+fn compile_revocation_relation(
+    education_public: &BbsIssuerPublic,
+    employment_public: &BbsIssuerPublic,
+    request: &VerificationRequestV1,
+    education_state: &RevocationStateEnvelopeV1,
+    employment_state: &RevocationStateEnvelopeV1,
+    schema_id: String,
+) -> Result<CompiledPresentationSchema, CryptoAdapterError> {
     let base = compile_presentation_schema(education_public, employment_public, request)?;
 
     let education_accumulator = decode_accumulator(&education_state.state.accumulator)?;
@@ -201,8 +262,6 @@ pub fn compile_revocation_presentation_schema(
 
     ensure_revocation_statement_shape(&statements)?;
 
-    let schema_id = revocation_presentation_schema_id(request, education_state, employment_state)?;
-
     let inner = PresentationSchema::new_with_id(&statements, &schema_id);
 
     Ok(CompiledPresentationSchema { inner })
@@ -222,6 +281,72 @@ pub fn create_revocation_checked_presentation(
     education_state: &RevocationStateEnvelopeV1,
     employment_state: &RevocationStateEnvelopeV1,
 ) -> Result<String, CryptoAdapterError> {
+    let schema = compile_revocation_presentation_schema(
+        education_public,
+        employment_public,
+        request,
+        education_state,
+        employment_state,
+    )?;
+
+    create_revocation_presentation_with_schema(
+        education,
+        employment,
+        education_public,
+        employment_public,
+        request,
+        (education_state, employment_state),
+        schema,
+    )
+}
+
+/// Creates the B7 presentation envelope bound to the complete signed B7
+/// request contract and its exact issuer accumulator states.
+pub fn create_b7_revocation_checked_presentation(
+    education: &BbsCredential,
+    employment: &BbsCredential,
+    education_public: &BbsIssuerPublic,
+    employment_public: &BbsIssuerPublic,
+    request: &VerificationRequestB7V1,
+    education_state: &RevocationStateEnvelopeV1,
+    employment_state: &RevocationStateEnvelopeV1,
+) -> Result<PresentationEnvelopeB7V1, CryptoAdapterError> {
+    let schema = compile_b7_revocation_presentation_schema(
+        education_public,
+        employment_public,
+        request,
+        education_state,
+        employment_state,
+    )?;
+    let presentation = create_revocation_presentation_with_schema(
+        education,
+        employment,
+        education_public,
+        employment_public,
+        &request.base_request,
+        (education_state, employment_state),
+        schema,
+    )?;
+    let digest = request_digest_b7_v1(request)?;
+
+    Ok(PresentationEnvelopeB7V1 {
+        version: B7_PRESENTATION_ENVELOPE_VERSION.to_owned(),
+        request_id: request.base_request.request_id.clone(),
+        request_digest: digest.to_base64url(),
+        proof_profile: request.proof_profile.clone(),
+        presentation,
+    })
+}
+
+fn create_revocation_presentation_with_schema(
+    education: &BbsCredential,
+    employment: &BbsCredential,
+    education_public: &BbsIssuerPublic,
+    employment_public: &BbsIssuerPublic,
+    request: &VerificationRequestV1,
+    states: (&RevocationStateEnvelopeV1, &RevocationStateEnvelopeV1),
+    schema: CompiledPresentationSchema,
+) -> Result<String, CryptoAdapterError> {
     if !education_public.static_identity_matches_backend(&education.inner.issuer)? {
         return Err(CryptoAdapterError::CredentialIssuerMismatch);
     }
@@ -230,17 +355,9 @@ pub fn create_revocation_checked_presentation(
         return Err(CryptoAdapterError::CredentialIssuerMismatch);
     }
 
-    ensure_credential_witness_current("education", education, education_state)?;
+    ensure_credential_witness_current("education", education, states.0)?;
 
-    ensure_credential_witness_current("employment", employment, employment_state)?;
-
-    let schema = compile_revocation_presentation_schema(
-        education_public,
-        employment_public,
-        request,
-        education_state,
-        employment_state,
-    )?;
+    ensure_credential_witness_current("employment", employment, states.1)?;
 
     let nonce = decode_request_nonce(&request.nonce)?;
 
@@ -296,6 +413,43 @@ pub fn verify_revocation_checked_presentation(
     )?;
 
     verify_decoded_presentation(&decoded, &schema, request)
+}
+
+/// Verifies the B7 envelope only when it matches the exact signed B7 request
+/// and the authenticated accumulator states selected for its proof schema.
+pub fn verify_b7_revocation_checked_presentation(
+    envelope: &PresentationEnvelopeB7V1,
+    education_public: &BbsIssuerPublic,
+    employment_public: &BbsIssuerPublic,
+    request: &VerificationRequestB7V1,
+    education_state: &RevocationStateEnvelopeV1,
+    employment_state: &RevocationStateEnvelopeV1,
+) -> Result<(), CryptoAdapterError> {
+    validate_request_b7_v1(request)?;
+    let digest = request_digest_b7_v1(request)?;
+    if envelope.version != B7_PRESENTATION_ENVELOPE_VERSION
+        || envelope.request_id != request.base_request.request_id
+        || envelope.request_digest != digest.to_base64url()
+        || envelope.proof_profile != request.proof_profile
+    {
+        return Err(CryptoAdapterError::PresentationStructureInvalid);
+    }
+
+    let schema = compile_b7_revocation_presentation_schema(
+        education_public,
+        employment_public,
+        request,
+        education_state,
+        employment_state,
+    )?;
+    let decoded = decode_b7_presentation_bounded(
+        &envelope.version,
+        envelope.proof_profile.as_str(),
+        &envelope.presentation,
+        &schema,
+    )?;
+
+    verify_decoded_b7_presentation(&decoded, &schema, request)
 }
 
 fn credential_revocation_claim(

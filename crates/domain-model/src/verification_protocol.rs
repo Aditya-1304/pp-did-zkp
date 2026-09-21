@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ProofProfileId, RequestId, RequestStatus, VerificationMethodId, VerificationRequestV1,
+    ProofProfileId, RequestId, RequestStatus, RequestVersion, VerificationMethodId,
+    VerificationRequestV1,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +23,26 @@ pub struct VerifierRequestEnvelopeV1 {
     pub signature: VerifierRequestSignatureV1,
 }
 
+/// A separately versioned signed extension that requires the B7 private
+/// non-revocation relation while retaining the frozen B5 policy body.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VerificationRequestB7V1 {
+    pub version: RequestVersion,
+    pub proof_profile: ProofProfileId,
+    pub base_request: VerificationRequestV1,
+    pub non_revocation_required: bool,
+    pub maximum_state_age_seconds: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VerifierRequestB7EnvelopeV1 {
+    pub request: VerificationRequestB7V1,
+    pub request_digest: String,
+    pub signature: VerifierRequestSignatureV1,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PresentationEnvelopeV1 {
@@ -34,8 +55,25 @@ pub struct PresentationEnvelopeV1 {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct PresentationEnvelopeB7V1 {
+    pub version: String,
+    pub request_id: RequestId,
+    pub request_digest: String,
+    pub proof_profile: ProofProfileId,
+    pub presentation: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VerificationRequestStateV1 {
     pub envelope: VerifierRequestEnvelopeV1,
+    pub status: RequestStatus,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VerificationRequestB7StateV1 {
+    pub envelope: VerifierRequestB7EnvelopeV1,
     pub status: RequestStatus,
 }
 

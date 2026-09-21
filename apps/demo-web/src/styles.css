@@ -216,6 +216,10 @@ button:disabled {
   margin-bottom: 38px;
 }
 
+.page-intro-actions {
+  margin-top: 20px;
+}
+
 .eyebrow {
   display: inline-block;
 

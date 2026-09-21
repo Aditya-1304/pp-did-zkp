@@ -40,9 +40,10 @@ pub use verification_request::{
 
 pub use verification_protocol::{
     HolderBindingVerificationResultV1, IssuerVerificationResultV1, PredicateVerificationResultV1,
-    PresentationEnvelopeV1, RequestVerificationResultV1, RevocationStatus,
-    VerificationRequestStateV1, VerificationResultV1, VerifierRequestEnvelopeV1,
-    VerifierRequestSignatureV1,
+    PresentationEnvelopeB7V1, PresentationEnvelopeV1, RequestVerificationResultV1,
+    RevocationStatus, VerificationRequestB7StateV1, VerificationRequestB7V1,
+    VerificationRequestStateV1, VerificationResultV1, VerifierRequestB7EnvelopeV1,
+    VerifierRequestEnvelopeV1, VerifierRequestSignatureV1,
 };
 
 pub use versions::{

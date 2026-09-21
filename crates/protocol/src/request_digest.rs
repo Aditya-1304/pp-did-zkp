@@ -4,13 +4,16 @@
 //! the resulting digest is also embedded into the presentation schema id, which
 //! binds the zero knowledge transcript to the exact verifier request.
 
-use domain_model::VerificationRequestV1;
+use domain_model::{VerificationRequestB7V1, VerificationRequestV1};
 use sha2::{Digest as _, Sha256};
 
 use crate::{
     ProtocolError,
-    canonicalization::canonicalize_request_v1,
-    constants::{REQUEST_DIGEST_BYTES, REQUEST_DIGEST_DOMAIN, REQUEST_SCHEMA_ID_PREFIX},
+    canonicalization::{canonicalize_request_b7_v1, canonicalize_request_v1},
+    constants::{
+        REQUEST_B7_DIGEST_DOMAIN, REQUEST_B7_SCHEMA_ID_PREFIX, REQUEST_DIGEST_BYTES,
+        REQUEST_DIGEST_DOMAIN, REQUEST_SCHEMA_ID_PREFIX,
+    },
     wire::encode_base64url_no_pad,
 };
 
@@ -60,6 +63,21 @@ pub fn request_digest(request: &VerificationRequestV1) -> Result<RequestDigest, 
     Ok(RequestDigest::from_bytes(bytes))
 }
 
+/// computes the digest for the complete B7 request, including its mandatory
+/// non-revocation flag and maximum accepted state age.
+pub fn request_digest_b7_v1(
+    request: &VerificationRequestB7V1,
+) -> Result<RequestDigest, ProtocolError> {
+    let canonical = canonicalize_request_b7_v1(request)?;
+
+    let mut hasher = Sha256::new();
+    hasher.update(REQUEST_B7_DIGEST_DOMAIN);
+    hasher.update(canonical);
+
+    let bytes: [u8; REQUEST_DIGEST_BYTES] = hasher.finalize().into();
+    Ok(RequestDigest::from_bytes(bytes))
+}
+
 /// derives the schema identifier from an already computed request digest.
 ///
 /// keeping this in the shared protocol crate prevents the holder and verifier
@@ -73,4 +91,15 @@ pub fn presentation_schema_id(request: &VerificationRequestV1) -> Result<String,
     let digest = request_digest(request)?;
 
     Ok(presentation_schema_id_from_digest(&digest))
+}
+
+/// derives the distinct B7 schema identifier from its signed request digest.
+pub fn presentation_schema_id_b7_v1(
+    request: &VerificationRequestB7V1,
+) -> Result<String, ProtocolError> {
+    let digest = request_digest_b7_v1(request)?;
+    Ok(format!(
+        "{REQUEST_B7_SCHEMA_ID_PREFIX}{}",
+        digest.to_base64url()
+    ))
 }

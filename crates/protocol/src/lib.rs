@@ -17,8 +17,9 @@ pub mod statement_ids;
 pub mod wire;
 
 pub use canonicalization::{
-    canonicalize_issuer_definition_v1, canonicalize_request_v1, canonicalize_revocation_state_v1,
-    validate_issuer_definition_jcs_integers, validate_jcs_integer, validate_request_jcs_integers,
+    canonicalize_issuer_definition_v1, canonicalize_request_b7_v1, canonicalize_request_v1,
+    canonicalize_revocation_state_v1, validate_issuer_definition_jcs_integers,
+    validate_jcs_integer, validate_request_b7_jcs_integers, validate_request_jcs_integers,
     validate_revocation_state_jcs_integers,
 };
 
@@ -29,14 +30,15 @@ pub use errors::ProtocolError;
 pub use issuer_definition_digest::{IssuerDefinitionHash, issuer_definition_digest};
 
 pub use request_digest::{
-    RequestDigest, presentation_schema_id, presentation_schema_id_from_digest, request_digest,
+    RequestDigest, presentation_schema_id, presentation_schema_id_b7_v1,
+    presentation_schema_id_from_digest, request_digest, request_digest_b7_v1,
 };
 
-pub use request_validation::validate_request_v1;
+pub use request_validation::{validate_request_b7_v1, validate_request_v1};
 
 pub use revocation_state::{
-    RevocationStateDigest, revocation_presentation_schema_id, revocation_state_digest,
-    validated_revocation_state_digest,
+    RevocationStateDigest, b7_revocation_presentation_schema_id, revocation_presentation_schema_id,
+    revocation_state_digest, validated_revocation_state_digest,
 };
 
 pub use statement_ids::{

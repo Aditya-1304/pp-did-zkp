@@ -5,8 +5,8 @@ use did_resolver::{
 use domain_model::{
     Audience, CredentialProfileId, Did, EducationPolicyV1, EmploymentPolicyV1,
     IssuerDefinitionDigest, PolicyId, PolicyVersion, ProofProfileId, RequestId, RequestNonce,
-    RequestVersion, VerificationMethodId, VerificationPolicyV1, VerificationRequestV1,
-    VerifierContextV1, VerifierRequestEnvelopeV1,
+    RequestVersion, VerificationMethodId, VerificationPolicyV1, VerificationRequestB7V1,
+    VerificationRequestV1, VerifierContextV1, VerifierRequestEnvelopeV1,
 };
 
 use issuer_definition::Ed25519SigningKey;
@@ -16,7 +16,10 @@ use protocol::{
     encode_issuer_definition_digest,
 };
 
-use request_auth::{RequestAuthError, authenticate_verifier_request, sign_verifier_request};
+use request_auth::{
+    RequestAuthError, authenticate_verifier_request, authenticate_verifier_request_b7,
+    sign_verifier_request, sign_verifier_request_b7,
+};
 
 const VERIFICATION_TIME: i64 = 1_800_000_100;
 
@@ -136,6 +139,30 @@ fn baseline_signed_request_is_accepted() {
     let envelope = sign_verifier_request(request(), &key, &method).unwrap();
 
     authenticate_verifier_request(&envelope, &did, VERIFICATION_TIME).unwrap();
+}
+
+#[test]
+fn b7_signature_binds_the_required_non_revocation_freshness_policy() {
+    let key = Ed25519SigningKey::from_secret_bytes([0x31; 32]);
+    let (method, did) = verifier_identity(&key);
+    let request = VerificationRequestB7V1 {
+        version: RequestVersion::new("PPDIDZKP-REQUEST-B7-V1").unwrap(),
+        proof_profile: ProofProfileId::new("credx-bbs-b7-v1").unwrap(),
+        base_request: request(),
+        non_revocation_required: true,
+        maximum_state_age_seconds: 3_600,
+    };
+
+    let envelope = sign_verifier_request_b7(request, &key, &method).unwrap();
+    authenticate_verifier_request_b7(&envelope, &did, VERIFICATION_TIME).unwrap();
+
+    let mut weakened_freshness_policy = envelope;
+    weakened_freshness_policy.request.maximum_state_age_seconds = 86_400;
+
+    assert!(matches!(
+        authenticate_verifier_request_b7(&weakened_freshness_policy, &did, VERIFICATION_TIME,),
+        Err(RequestAuthError::RequestDigestMismatch)
+    ));
 }
 
 #[test]

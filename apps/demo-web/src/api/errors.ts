@@ -36,7 +36,6 @@ export class ApiError extends Error {
  */
 export function createApiError(
   status: number,
-  statusText?: string,
 ): ApiError {
   switch (status) {
     case 400:

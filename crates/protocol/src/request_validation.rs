@@ -4,12 +4,15 @@
 //! callers can first authenticate the exact request bytes and then use this
 //! module to decide whether the request can enter the proof flow.
 
-use domain_model::{IssuerDefinitionDigest, VerificationRequestV1};
+use domain_model::{IssuerDefinitionDigest, VerificationRequestB7V1, VerificationRequestV1};
 
 use crate::{
     ProtocolError,
     canonicalization::validate_request_jcs_integers,
-    constants::{MAXIMUM_ISCED_LEVEL, MINIMUM_ISCED_LEVEL, PROOF_PROFILE, REQUEST_VERSION},
+    constants::{
+        B7_MAX_REVOCATION_STATE_AGE_SECONDS, B7_PROOF_PROFILE, MAXIMUM_ISCED_LEVEL,
+        MINIMUM_ISCED_LEVEL, PROOF_PROFILE, REQUEST_B7_VERSION, REQUEST_VERSION,
+    },
     wire::{decode_issuer_definition_digest, decode_request_nonce},
 };
 
@@ -89,6 +92,36 @@ pub fn validate_request_v1(request: &VerificationRequestV1) -> Result<(), Protoc
     }
 
     Ok(())
+}
+
+/// validates the separately versioned signed request that mandates B7.
+/// Its embedded request retains the frozen B5 policy structure, while the
+/// outer digest binds the B7 profile and freshness requirement.
+pub fn validate_request_b7_v1(request: &VerificationRequestB7V1) -> Result<(), ProtocolError> {
+    if request.version.as_str() != REQUEST_B7_VERSION {
+        return Err(ProtocolError::UnsupportedRequestVersion {
+            found: request.version.as_str().to_owned(),
+        });
+    }
+
+    if request.proof_profile.as_str() != B7_PROOF_PROFILE {
+        return Err(ProtocolError::UnsupportedProofProfile {
+            found: request.proof_profile.as_str().to_owned(),
+        });
+    }
+
+    if !request.non_revocation_required {
+        return Err(ProtocolError::NonRevocationRequired);
+    }
+
+    if !(1..=B7_MAX_REVOCATION_STATE_AGE_SECONDS).contains(&request.maximum_state_age_seconds) {
+        return Err(ProtocolError::InvalidRevocationStateAge {
+            maximum: B7_MAX_REVOCATION_STATE_AGE_SECONDS,
+            found: request.maximum_state_age_seconds,
+        });
+    }
+
+    validate_request_v1(&request.base_request)
 }
 
 /// checks that a policy names at least one definition and every digest has the

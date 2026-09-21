@@ -1758,3 +1758,34 @@ The PoC created and verified one compound presentation proving two valid BBS cre
 ## A.4 Evidence freeze
 
 Archive and do not modify the validated PoC source, manifest, `rust-toolchain.toml`, `Cargo.lock`, output log, and reproducibility hashes. Production implementation may extract behavior through the adapter, but it must not silently edit the evidence copy or alter the frozen protocol relation.
+
+---
+
+# Appendix B. Implementation Status and Validation — 2026-09-21
+
+This appendix records the current implementation evidence without changing the frozen v1 request or B5 proof semantics. Results below were collected from a modified working tree and are development evidence, not a clean publication run.
+
+## B.1 Verified implementation
+
+- The normal signed `VerificationRequestV1` and `credx-bbs-v1` path remains the B5 relation and reports revocation as `NOT_CHECKED`.
+- The Rust workspace test suite passes with `cargo test --workspace --locked`, including the two-issuer request, proof, result-persistence, replay-rejection, and adversarial paths.
+- The profile-aware proof boundary rejects `verification_day` outside `0..=100000` and minimum annual income outside the employment profile's `0..=1000000000000` domain. The holder applies the same checks before displaying consent.
+- Issuer blind issuance fails closed after a persistence error. Issuer BBS state, revocation sequence, and publication timestamp are stored in one encrypted atomic snapshot.
+- Each issuer exposes `GET /v1/revocation-state`, returning a DID assertionMethod-signed `RevocationStateV1`. The sequence advances after issuance and remains stable across restart. Legacy issuer state is migrated before the first publication.
+- The optional verifier-core B7 method authenticates the supplied issuer states, rejects state older than a 24-hour prototype limit, and stores each definition's accepted sequence, digest, and timestamp in the verifier SQLite database. Its rollback and same-sequence conflict checks are transactional and survive verifier restart; legacy request databases receive the new table when opened.
+- The verifier demo-web proxy reaches the university issuer, employer issuer, and verifier service routes. HTTP smoke checks created an issuance session and verification request, observed request state `ISSUED`, and confirmed the result endpoint rejects access before proof acceptance.
+- `apps/demo-web` tests pass (2 tests); production builds pass for both `apps/demo-web` and `apps/holder-wallet`.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` pass.
+
+## B.2 Remaining B7 and release gates
+
+B7 remains an experimental cryptographic extension. The issuer state endpoint and verifier-side freshness/high-water checks exist, but the following lifecycle pieces are still required before a public non-revocation claim:
+
+- verifier-side independent state retrieval or trusted-cache selection; the current optional Rust method receives the signed states out of band;
+- a holder protocol for obtaining current state and refreshing a witness;
+- explicit versioned signed request and proof-profile semantics that require B7 when the holder consents to non-revocation;
+- committed B7 benchmark evidence from a clean, reproducible run.
+
+The freshness limit is a prototype policy, not a production SLA. The Tauri wallet was compiled and its wallet-core consent boundary was tested, but an interactive UI click-through was not run in this environment. The modified working tree also means the passing workspace run does not satisfy the clean final-paper rerun gate.
+
+The M10 release package still needs the clean B0-B6 measurement campaign, performance investigations under the frozen security relation, updated architecture and evaluation material, and a repeatable human demo runbook. The existing M8 archive is development evidence until it is regenerated from the frozen tree with its environment manifest and raw samples.

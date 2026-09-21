@@ -67,13 +67,12 @@ async function fetchJson<T>(
   if (!response.ok) {
     throw createApiError(
       response.status,
-      response.statusText,
+
     );
   }
 
   try {
-    return await response.json()
-      as T;
+    return (await response.json()) as T;
   } catch {
     throw createInvalidResponseError(
       "verifier service",
@@ -95,7 +94,7 @@ export function mapRequestEnvelopeToView(
 
   status:
     VerificationRequestStatus =
-      "ISSUED",
+    "ISSUED",
 ): VerificationRequestStatusResponse {
   const request =
     envelope.request;

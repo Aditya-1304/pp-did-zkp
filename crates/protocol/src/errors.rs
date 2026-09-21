@@ -47,6 +47,12 @@ pub enum ProtocolError {
     #[error("v1 requires current credential validity")]
     CurrentValidityRequired,
 
+    #[error("B7 requires the signed request to require non-revocation")]
+    NonRevocationRequired,
+
+    #[error("invalid maximum revocation-state age: expected 1 through {maximum}, got {found}")]
+    InvalidRevocationStateAge { maximum: i64, found: i64 },
+
     #[error("{field} is not strict unpadded base64url")]
     InvalidBase64Url { field: &'static str },
 

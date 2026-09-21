@@ -10,19 +10,20 @@ use credential_profiles::{
 };
 use crypto_adapter::{
     blind_issue_education, blind_issue_employment, bootstrap_education_issuer,
-    bootstrap_employment_issuer, finalize_blind_credential, prepare_education_blind_request,
-    prepare_employment_blind_request,
+    bootstrap_employment_issuer, current_revocation_accumulator, finalize_blind_credential,
+    prepare_education_blind_request, prepare_employment_blind_request,
 };
 use did_resolver::{DidDocument, VerificationMethod, VerificationRelationshipEntry};
 use domain_model::{
     CredentialProfileId, CredentialProfileVersion, Did, IssuerCredentialDefinitionV1,
-    IssuerDefinitionEnvelopeV1, IssuerDefinitionVersion, ProofProfileId, VerificationMethodId,
+    IssuerDefinitionEnvelopeV1, IssuerDefinitionVersion, ProofProfileId, RevocationStateEnvelopeV1,
+    RevocationStateV1, VerificationMethodId,
 };
-use issuer_definition::{Ed25519SigningKey, sign_issuer_definition};
+use issuer_definition::{Ed25519SigningKey, sign_issuer_definition, sign_revocation_state};
 use uuid::Uuid;
 use verifier_core::{
-    CreateVerificationRequestV1, VerifierBootstrapConfig, VerifierCoreError, VerifierServeConfig,
-    bootstrap_verifier, load_verifier,
+    CreateVerificationRequestV1, MAX_REVOCATION_STATE_AGE_SECONDS, VerifierBootstrapConfig,
+    VerifierCoreError, VerifierServeConfig, bootstrap_verifier, load_verifier,
 };
 use wallet_core::{WalletCore, WalletError};
 
@@ -58,8 +59,10 @@ fn valid_flow_consumes_request_replay_fails_and_mutated_request_is_rejected() {
 
     let (education_public, mut education_issuer) = bootstrap_education_issuer().unwrap();
     let (employment_public, mut employment_issuer) = bootstrap_employment_issuer().unwrap();
+    let education_initial_accumulator = current_revocation_accumulator(&education_issuer);
+    let employment_initial_accumulator = current_revocation_accumulator(&employment_issuer);
 
-    let (education_did, education_definition) = issuer_material(
+    let (education_did, education_definition, education_state_key) = issuer_material(
         "did:web:university.example",
         "credential-definition-key",
         education::PROFILE_ID,
@@ -67,7 +70,7 @@ fn valid_flow_consumes_request_replay_fails_and_mutated_request_is_rejected() {
         education_public.to_json_value().unwrap(),
         now,
     );
-    let (employment_did, employment_definition) = issuer_material(
+    let (employment_did, employment_definition, employment_state_key) = issuer_material(
         "did:web:employer.example",
         "credential-definition-key",
         employment_income::PROFILE_ID,
@@ -155,12 +158,12 @@ fn valid_flow_consumes_request_replay_fails_and_mutated_request_is_rejected() {
     })
     .unwrap();
 
-    let verifier = load_verifier(&VerifierServeConfig {
+    let verifier_serve_config = VerifierServeConfig {
         state_dir: verifier_state,
         master_secret_file: verifier_master,
         listen: "127.0.0.1:0".parse().unwrap(),
-    })
-    .unwrap();
+    };
+    let verifier = load_verifier(&verifier_serve_config).unwrap();
 
     let request = verifier
         .create_request(
@@ -170,6 +173,11 @@ fn valid_flow_consumes_request_replay_fails_and_mutated_request_is_rejected() {
             now,
         )
         .unwrap();
+    assert!(matches!(
+        verifier.verification_result(&request.request.request_id),
+        Err(VerifierCoreError::VerificationResultNotAvailable)
+    ));
+
     let presentation = wallet
         .create_compound_presentation_after_consent(
             &request,
@@ -190,9 +198,114 @@ fn valid_flow_consumes_request_replay_fails_and_mutated_request_is_rejected() {
         domain_model::RevocationStatus::NotChecked
     );
 
+    let persisted_result = verifier
+        .verification_result(&request.request.request_id)
+        .unwrap();
+
+    assert_eq!(persisted_result, result);
+
     assert!(matches!(
         verifier.verify_presentation(&presentation, now),
         Err(VerifierCoreError::RequestAlreadyUsed)
+    ));
+
+    // The optional B7 verifier guard must reject an authenticated but stale
+    // state, persist a fresh state before proof decoding, and retain that
+    // high-water mark after the verifier process reloads.
+    let b7_guard_request = verifier
+        .create_request(
+            CreateVerificationRequestV1 {
+                minimum_annual_income_inr: Some(800_000),
+            },
+            now,
+        )
+        .unwrap();
+    let b7_guard_b5_presentation = wallet
+        .create_compound_presentation_after_consent(
+            &b7_guard_request,
+            &verifier.did_document(),
+            &education_did,
+            &education_definition,
+            &employment_did,
+            &employment_definition,
+            now,
+        )
+        .unwrap();
+
+    let education_current_accumulator = current_revocation_accumulator(&education_issuer);
+    let employment_current_accumulator = current_revocation_accumulator(&employment_issuer);
+    let stale_updated_at = now - MAX_REVOCATION_STATE_AGE_SECONDS - 1;
+    let stale_education_state = signed_revocation_state(
+        &education_definition,
+        &education_state_key,
+        education_current_accumulator.clone(),
+        1,
+        stale_updated_at,
+    );
+    let stale_employment_state = signed_revocation_state(
+        &employment_definition,
+        &employment_state_key,
+        employment_current_accumulator.clone(),
+        1,
+        stale_updated_at,
+    );
+    assert!(matches!(
+        verifier.verify_presentation_with_revocation(
+            &b7_guard_b5_presentation,
+            &stale_education_state,
+            &stale_employment_state,
+            now,
+        ),
+        Err(VerifierCoreError::RevocationStateStale)
+    ));
+
+    let current_education_state = signed_revocation_state(
+        &education_definition,
+        &education_state_key,
+        education_current_accumulator,
+        1,
+        now,
+    );
+    let current_employment_state = signed_revocation_state(
+        &employment_definition,
+        &employment_state_key,
+        employment_current_accumulator,
+        1,
+        now,
+    );
+    assert!(matches!(
+        verifier.verify_presentation_with_revocation(
+            &b7_guard_b5_presentation,
+            &current_education_state,
+            &current_employment_state,
+            now,
+        ),
+        Err(VerifierCoreError::Crypto(_))
+    ));
+
+    let verifier = load_verifier(&verifier_serve_config).unwrap();
+    let old_education_state = signed_revocation_state(
+        &education_definition,
+        &education_state_key,
+        education_initial_accumulator,
+        0,
+        now,
+    );
+    let old_employment_state = signed_revocation_state(
+        &employment_definition,
+        &employment_state_key,
+        employment_initial_accumulator,
+        0,
+        now,
+    );
+    assert!(matches!(
+        verifier.verify_presentation_with_revocation(
+            &b7_guard_b5_presentation,
+            &old_education_state,
+            &old_employment_state,
+            now,
+        ),
+        Err(VerifierCoreError::RevocationStateRollback)
     ));
 
     let request_for_mutation = verifier
@@ -227,7 +340,7 @@ fn issuer_material(
     profile_version: u32,
     issuer_public: serde_json::Value,
     now: i64,
-) -> (DidDocument, IssuerDefinitionEnvelopeV1) {
+) -> (DidDocument, IssuerDefinitionEnvelopeV1, Ed25519SigningKey) {
     let key = Ed25519SigningKey::generate();
     let did = Did::new(did_value).unwrap();
     let method = VerificationMethodId::new(format!("{did_value}#{key_fragment}")).unwrap();
@@ -257,7 +370,32 @@ fn issuer_material(
         valid_until: now + 86_400,
         verification_method: method,
     };
-    (document, sign_issuer_definition(definition, &key).unwrap())
+    (
+        document,
+        sign_issuer_definition(definition, &key).unwrap(),
+        key,
+    )
+}
+
+fn signed_revocation_state(
+    definition: &IssuerDefinitionEnvelopeV1,
+    signing_key: &Ed25519SigningKey,
+    accumulator: String,
+    sequence_number: i64,
+    updated_at: i64,
+) -> RevocationStateEnvelopeV1 {
+    sign_revocation_state(
+        RevocationStateV1 {
+            version: protocol::constants::REVOCATION_STATE_VERSION.to_owned(),
+            issuer_definition_digest: definition.definition_digest.clone(),
+            sequence_number,
+            updated_at,
+            accumulator,
+            signature_verification_method: definition.definition.verification_method.clone(),
+        },
+        signing_key,
+    )
+    .unwrap()
 }
 
 fn write_json<T: serde::Serialize>(path: &Path, value: &T) {

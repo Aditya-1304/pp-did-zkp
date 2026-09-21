@@ -51,6 +51,54 @@ pub struct CompiledPresentationSchema {
     pub(crate) inner: PresentationSchema<BbsScheme>,
 }
 
+/// Checks request integers against the domains of the frozen credential profiles.
+///
+/// The protocol crate validates wire-level integer safety, while this adapter
+/// owns the dependency boundary that can compare request values with the
+/// credential profile limits used by the proof statements.
+pub fn validate_request_profile_domains(
+    request: &VerificationRequestV1,
+) -> Result<(), CryptoAdapterError> {
+    validate_request_integer_domain(
+        "verification_day",
+        request.verification_day,
+        education::EPOCH_DAY_MIN,
+        education::EPOCH_DAY_MAX,
+    )?;
+    validate_request_integer_domain(
+        "verification_day",
+        request.verification_day,
+        employment_income::EPOCH_DAY_MIN,
+        employment_income::EPOCH_DAY_MAX,
+    )?;
+    validate_request_integer_domain(
+        "policy.employment.minimum_annual_income_inr",
+        request.policy.employment.minimum_annual_income_inr,
+        employment_income::ANNUAL_INCOME_INR_MIN,
+        employment_income::ANNUAL_INCOME_INR_MAX,
+    )
+}
+
+/// Returns one stable error when a request value cannot describe a credential
+/// value supported by the corresponding frozen profile.
+fn validate_request_integer_domain(
+    field: &'static str,
+    value: i64,
+    minimum: i64,
+    maximum: i64,
+) -> Result<(), CryptoAdapterError> {
+    if !(minimum..=maximum).contains(&value) {
+        return Err(CryptoAdapterError::RequestValueOutsideProfileDomain {
+            field,
+            minimum,
+            maximum,
+            value,
+        });
+    }
+
+    Ok(())
+}
+
 impl CompiledPresentationSchema {
     /// exact request-derived presentation schema identifier.
     pub fn id(&self) -> &str {
@@ -109,6 +157,7 @@ pub fn compile_presentation_schema(
     request: &VerificationRequestV1,
 ) -> Result<CompiledPresentationSchema, CryptoAdapterError> {
     validate_request_v1(request)?;
+    validate_request_profile_domains(request)?;
 
     validate_frozen_layout().map_err(|_| CryptoAdapterError::ProfileLayoutInvariantViolation)?;
 
@@ -684,6 +733,43 @@ mod tests {
         assert_eq!(first_range.lower, Some(800_000));
 
         assert_eq!(second_range.lower, Some(900_000));
+    }
+
+    #[test]
+    fn compiler_rejects_request_values_outside_profile_domains() {
+        let (education_public, employment_public) = issuer_publics();
+
+        for verification_day in [-1, 100_001] {
+            let mut request = sample_request();
+            request.verification_day = verification_day;
+
+            assert_eq!(
+                compile_presentation_schema(&education_public, &employment_public, &request)
+                    .unwrap_err(),
+                CryptoAdapterError::RequestValueOutsideProfileDomain {
+                    field: "verification_day",
+                    minimum: education::EPOCH_DAY_MIN,
+                    maximum: education::EPOCH_DAY_MAX,
+                    value: verification_day,
+                }
+            );
+        }
+
+        for income_threshold in [-1, 1_000_000_000_001] {
+            let mut request = sample_request();
+            request.policy.employment.minimum_annual_income_inr = income_threshold;
+
+            assert_eq!(
+                compile_presentation_schema(&education_public, &employment_public, &request)
+                    .unwrap_err(),
+                CryptoAdapterError::RequestValueOutsideProfileDomain {
+                    field: "policy.employment.minimum_annual_income_inr",
+                    minimum: employment_income::ANNUAL_INCOME_INR_MIN,
+                    maximum: employment_income::ANNUAL_INCOME_INR_MAX,
+                    value: income_threshold,
+                }
+            );
+        }
     }
 
     #[test]

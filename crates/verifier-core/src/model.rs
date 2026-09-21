@@ -7,6 +7,10 @@ use serde::{Deserialize, Serialize};
 pub const VERIFIER_SERVICE_CONFIG_VERSION: &str = "PPDIDZKP-VERIFIER-SERVICE-V1";
 pub const VERIFIER_SERVICE_ID: &str = "verifier-service";
 
+/// Prototype freshness ceiling for authenticated B7 accumulator state.
+/// A production deployment must choose this value from its issuer publication SLA.
+pub const MAX_REVOCATION_STATE_AGE_SECONDS: i64 = 86_400;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PersistedVerifierConfigV1 {

@@ -6,18 +6,19 @@ use credential_profiles::{
 use crypto_adapter::{
     BbsCredential, BbsIssuerPublic, BbsIssuerSecretState, CryptoAdapterError, HolderLinkSecret,
     blind_issue_education, blind_issue_employment, bootstrap_education_issuer,
-    bootstrap_employment_issuer, create_compound_presentation,
-    create_revocation_checked_presentation, current_revocation_accumulator,
-    finalize_blind_credential, prepare_education_blind_request, prepare_employment_blind_request,
-    refresh_credential_revocation_witness, revoke_revocation_id,
-    verify_revocation_checked_presentation,
+    bootstrap_employment_issuer, create_b7_revocation_checked_presentation,
+    create_compound_presentation, create_revocation_checked_presentation,
+    current_revocation_accumulator, finalize_blind_credential, prepare_education_blind_request,
+    prepare_employment_blind_request, refresh_credential_revocation_witness, revoke_revocation_id,
+    verify_b7_revocation_checked_presentation, verify_revocation_checked_presentation,
 };
 
 use domain_model::{
     Audience, CredentialProfileId, Did, EducationPolicyV1, EmploymentPolicyV1,
     IssuerDefinitionDigest, PolicyId, PolicyVersion, ProofProfileId, RequestId, RequestNonce,
     RequestVersion, RevocationStateEnvelopeV1, RevocationStateSignatureV1, RevocationStateV1,
-    VerificationMethodId, VerificationPolicyV1, VerificationRequestV1, VerifierContextV1,
+    VerificationMethodId, VerificationPolicyV1, VerificationRequestB7V1, VerificationRequestV1,
+    VerifierContextV1,
 };
 
 use protocol::constants::{REVOCATION_STATE_VERSION, SERVICE_SIGNATURE_ALGORITHM};
@@ -78,6 +79,16 @@ fn request() -> VerificationRequestV1 {
 
             require_current_validity: true,
         },
+    }
+}
+
+fn b7_request() -> VerificationRequestB7V1 {
+    VerificationRequestB7V1 {
+        version: RequestVersion::new(protocol::constants::REQUEST_B7_VERSION).unwrap(),
+        proof_profile: ProofProfileId::new(protocol::constants::B7_PROOF_PROFILE).unwrap(),
+        base_request: request(),
+        non_revocation_required: true,
+        maximum_state_age_seconds: 3_600,
     }
 }
 
@@ -242,6 +253,87 @@ fn active_credentials_satisfy_b7_non_revocation_relation() {
         &employment_state,
     )
     .unwrap();
+}
+
+#[test]
+fn signed_b7_request_and_presentation_envelope_round_trip_separately_from_b5() {
+    let (education_public, mut education_issuer) = bootstrap_education_issuer().unwrap();
+    let (employment_public, mut employment_issuer) = bootstrap_employment_issuer().unwrap();
+    let holder = HolderLinkSecret::generate();
+    let education = issue_education(
+        &education_public,
+        &mut education_issuer,
+        &holder,
+        "EDU0000000000001",
+    );
+    let employment = issue_employment(
+        &employment_public,
+        &mut employment_issuer,
+        &holder,
+        "EMP0000000000001",
+    );
+    let request = b7_request();
+    let education_state = state(
+        definition_digest(0x11),
+        1,
+        current_revocation_accumulator(&education_issuer),
+        "university",
+    );
+    let employment_state = state(
+        definition_digest(0x22),
+        1,
+        current_revocation_accumulator(&employment_issuer),
+        "employer",
+    );
+
+    let envelope = create_b7_revocation_checked_presentation(
+        &education,
+        &employment,
+        &education_public,
+        &employment_public,
+        &request,
+        &education_state,
+        &employment_state,
+    )
+    .unwrap();
+
+    assert_eq!(
+        envelope.version,
+        protocol::constants::B7_PRESENTATION_ENVELOPE_VERSION
+    );
+    assert_eq!(
+        envelope.proof_profile.as_str(),
+        protocol::constants::B7_PROOF_PROFILE
+    );
+    assert_eq!(
+        envelope.request_digest,
+        protocol::request_digest_b7_v1(&request)
+            .unwrap()
+            .to_base64url()
+    );
+    verify_b7_revocation_checked_presentation(
+        &envelope,
+        &education_public,
+        &employment_public,
+        &request,
+        &education_state,
+        &employment_state,
+    )
+    .unwrap();
+
+    let mut weakened_request = request;
+    weakened_request.maximum_state_age_seconds = 86_400;
+    assert!(
+        verify_b7_revocation_checked_presentation(
+            &envelope,
+            &education_public,
+            &employment_public,
+            &weakened_request,
+            &education_state,
+            &employment_state,
+        )
+        .is_err()
+    );
 }
 
 #[test]

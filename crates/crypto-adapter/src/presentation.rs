@@ -10,13 +10,13 @@ use credx::{
 
 use indexmap::IndexMap;
 
-use domain_model::VerificationRequestV1;
+use domain_model::{VerificationRequestB7V1, VerificationRequestV1};
 
 use protocol::{decode_base64url_no_pad, decode_request_nonce, encode_base64url_no_pad};
 
 use protocol::constants::{
-    MAX_PRESENTATION_BASE64URL_CHARS, MAX_PRESENTATION_DECODED_BYTES,
-    PRESENTATION_ENVELOPE_VERSION, PROOF_PROFILE,
+    B7_PRESENTATION_ENVELOPE_VERSION, B7_PROOF_PROFILE, MAX_PRESENTATION_BASE64URL_CHARS,
+    MAX_PRESENTATION_DECODED_BYTES, PRESENTATION_ENVELOPE_VERSION, PROOF_PROFILE,
 };
 
 use crate::{
@@ -93,6 +93,27 @@ pub fn decode_presentation_bounded(
         return Err(CryptoAdapterError::PresentationStructureInvalid);
     }
 
+    decode_presentation_payload_bounded(encoded, schema)
+}
+
+/// Decodes a presentation only under the separate signed B7 transport profile.
+pub fn decode_b7_presentation_bounded(
+    envelope_version: &str,
+    proof_profile: &str,
+    encoded: &str,
+    schema: &CompiledPresentationSchema,
+) -> Result<DecodedPresentation, CryptoAdapterError> {
+    if envelope_version != B7_PRESENTATION_ENVELOPE_VERSION || proof_profile != B7_PROOF_PROFILE {
+        return Err(CryptoAdapterError::PresentationStructureInvalid);
+    }
+
+    decode_presentation_payload_bounded(encoded, schema)
+}
+
+fn decode_presentation_payload_bounded(
+    encoded: &str,
+    schema: &CompiledPresentationSchema,
+) -> Result<DecodedPresentation, CryptoAdapterError> {
     if encoded.len() > MAX_PRESENTATION_BASE64URL_CHARS {
         return Err(CryptoAdapterError::PresentationTooLarge);
     }
@@ -129,8 +150,27 @@ pub fn verify_decoded_presentation(
 ) -> Result<(), CryptoAdapterError> {
     let nonce = decode_request_nonce(&request.nonce)?;
 
+    verify_presentation_nonce(presentation, schema, &nonce)
+}
+
+/// Verifies a decoded B7 presentation with the nonce in its embedded B5 policy.
+pub fn verify_decoded_b7_presentation(
+    presentation: &DecodedPresentation,
+    schema: &CompiledPresentationSchema,
+    request: &VerificationRequestB7V1,
+) -> Result<(), CryptoAdapterError> {
+    let nonce = decode_request_nonce(&request.base_request.nonce)?;
+
+    verify_presentation_nonce(presentation, schema, &nonce)
+}
+
+fn verify_presentation_nonce(
+    presentation: &DecodedPresentation,
+    schema: &CompiledPresentationSchema,
+    nonce: &[u8; protocol::constants::REQUEST_NONCE_BYTES],
+) -> Result<(), CryptoAdapterError> {
     let result = catch_unwind(AssertUnwindSafe(|| {
-        presentation.inner.verify(&schema.inner, &nonce)
+        presentation.inner.verify(&schema.inner, nonce)
     }));
 
     match result {

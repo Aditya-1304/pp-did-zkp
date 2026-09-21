@@ -113,6 +113,16 @@ impl ApiError {
             message: "issuer state could not be committed",
         }
     }
+
+    pub(crate) fn revocation_state_unavailable() -> Self {
+        Self {
+            status: StatusCode::INTERNAL_SERVER_ERROR,
+
+            code: "REVOCATION_STATE_UNAVAILABLE",
+
+            message: "issuer could not publish its authenticated revocation state",
+        }
+    }
 }
 
 #[derive(Serialize)]
