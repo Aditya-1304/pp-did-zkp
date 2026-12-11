@@ -1,5 +1,6 @@
 import type { CredentialSummary } from "../types";
 import StatusBadge from "./StatusBadge";
+import Icon from "./Icon";
 
 type CredentialCardProps = {
   credential: CredentialSummary;
@@ -55,7 +56,16 @@ export default function CredentialCard({
           className="credential-icon"
           aria-hidden="true"
         >
-          {info.shortLabel}
+          <Icon
+            name={
+              info.shortLabel === "ED"
+                ? "education"
+                : info.shortLabel === "EI"
+                  ? "briefcase"
+                  : "credentials"
+            }
+            size={22}
+          />
         </div>
 
         <div className="credential-heading">

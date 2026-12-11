@@ -3,19 +3,107 @@ import type {
   WalletStatus,
 } from "../types";
 import StatusBadge from "../components/StatusBadge";
+import Icon, {
+  type IconName,
+} from "../components/Icon";
+
+type Page =
+  | "dashboard"
+  | "credentials"
+  | "issue"
+  | "verify"
+  | "settings";
 
 type DashboardProps = {
   status: WalletStatus;
   credentials: CredentialSummary[];
-  onNavigate: (
-    page:
-      | "dashboard"
-      | "credentials"
-      | "issue"
-      | "verify"
-      | "settings",
-  ) => void;
+  onNavigate: (page: Page) => void;
 };
+
+type StatCardProps = {
+  icon: IconName;
+  tone: "blue" | "green" | "amber";
+  label: string;
+  value: string | number;
+  badge?: {
+    label: string;
+    tone: "success" | "warning" | "info";
+  };
+};
+
+function StatCard({
+  icon,
+  tone,
+  label,
+  value,
+  badge,
+}: StatCardProps) {
+  return (
+    <article className="stat-card">
+      <div className="stat-card-top">
+        <div className={`stat-card-icon ${tone}`}>
+          <Icon name={icon} size={20} />
+        </div>
+
+        {badge && (
+          <StatusBadge
+            label={badge.label}
+            tone={badge.tone}
+          />
+        )}
+      </div>
+
+      <span className="stat-card-label">
+        {label}
+      </span>
+
+      <strong className="stat-card-value">
+        {value}
+      </strong>
+    </article>
+  );
+}
+
+type ActionCardProps = {
+  icon: IconName;
+  title: string;
+  description: string;
+  primary?: boolean;
+  onClick: () => void;
+};
+
+function ActionCard({
+  icon,
+  title,
+  description,
+  primary,
+  onClick,
+}: ActionCardProps) {
+  return (
+    <button
+      type="button"
+      className={
+        primary
+          ? "action-card primary-action"
+          : "action-card"
+      }
+      onClick={onClick}
+    >
+      <span className="action-icon">
+        <Icon name={icon} size={20} />
+      </span>
+
+      <span className="action-copy">
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+
+      <span className="action-arrow">
+        <Icon name="arrow-right" size={18} />
+      </span>
+    </button>
+  );
+}
 
 export default function Dashboard({
   status,
@@ -39,15 +127,20 @@ export default function Dashboard({
   const verificationReady =
     hasEducation && hasEmployment;
 
+  const readyCount =
+    Number(hasEducation) +
+    Number(hasEmployment);
+
   return (
     <div className="page">
-      <section className="page-hero">
-        <div>
-          <span className="section-kicker">
+      <section className="dashboard-hero">
+        <div className="dashboard-hero-copy">
+          <span className="hero-kicker">
+            <Icon name="wallet" size={14} />
             HOLDER WALLET
           </span>
 
-          <h2>Dashboard</h2>
+          <h2>Welcome back</h2>
 
           <p>
             Your credentials stay inside the
@@ -56,128 +149,100 @@ export default function Dashboard({
           </p>
         </div>
 
-        <StatusBadge
-          label="UNLOCKED"
-          tone="success"
-        />
+        <div className="dashboard-hero-status">
+          <span className="hero-status-pill">
+            <span className="hero-status-dot" />
+            {status.unlocked
+              ? "Wallet unlocked"
+              : "Wallet locked"}
+          </span>
+
+          <div className="hero-progress">
+            <div className="hero-progress-label">
+              <span>Verification readiness</span>
+              <strong>{readyCount} / 2</strong>
+            </div>
+
+            <div className="hero-progress-track">
+              <div
+                className="hero-progress-fill"
+                style={{
+                  width: `${(readyCount / 2) * 100}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="dashboard-grid">
-        <article className="stat-card wallet-stat">
-          <div className="stat-card-icon">
-            W
-          </div>
+        <StatCard
+          icon="credentials"
+          tone="blue"
+          label="Stored credentials"
+          value={credentials.length}
+        />
 
-          <div>
-            <span>Wallet</span>
-            <strong>UNLOCKED</strong>
-          </div>
+        <StatCard
+          icon="education"
+          tone={hasEducation ? "green" : "amber"}
+          label="Education credential"
+          value={
+            hasEducation
+              ? "Available"
+              : "Not available"
+          }
+          badge={{
+            label: hasEducation
+              ? "Available"
+              : "Missing",
+            tone: hasEducation
+              ? "success"
+              : "warning",
+          }}
+        />
 
-          <StatusBadge
-            label="Active"
-            tone="success"
-          />
-        </article>
+        <StatCard
+          icon="briefcase"
+          tone={hasEmployment ? "green" : "amber"}
+          label="Employment credential"
+          value={
+            hasEmployment
+              ? "Available"
+              : "Not available"
+          }
+          badge={{
+            label: hasEmployment
+              ? "Available"
+              : "Missing",
+            tone: hasEmployment
+              ? "success"
+              : "warning",
+          }}
+        />
 
-        <article className="stat-card">
-          <div className="stat-card-icon">
-            C
-          </div>
-
-          <div>
-            <span>Stored Credentials</span>
-            <strong>
-              {credentials.length}
-            </strong>
-          </div>
-        </article>
-
-        <article className="stat-card">
-          <div className="stat-card-icon">
-            E
-          </div>
-
-          <div>
-            <span>Education Credential</span>
-            <strong>
-              {hasEducation
-                ? "AVAILABLE"
-                : "NOT AVAILABLE"}
-            </strong>
-          </div>
-
-          <StatusBadge
-            label={
-              hasEducation
-                ? "Available"
-                : "Missing"
-            }
-            tone={
-              hasEducation
-                ? "success"
-                : "warning"
-            }
-          />
-        </article>
-
-        <article className="stat-card">
-          <div className="stat-card-icon">
-            I
-          </div>
-
-          <div>
-            <span>Employment Credential</span>
-            <strong>
-              {hasEmployment
-                ? "AVAILABLE"
-                : "NOT AVAILABLE"}
-            </strong>
-          </div>
-
-          <StatusBadge
-            label={
-              hasEmployment
-                ? "Available"
-                : "Missing"
-            }
-            tone={
-              hasEmployment
-                ? "success"
-                : "warning"
-            }
-          />
-        </article>
-
-        <article className="stat-card verification-stat">
-          <div className="stat-card-icon">
-            ZK
-          </div>
-
-          <div>
-            <span>
-              Private Verification
-            </span>
-
-            <strong>
-              {verificationReady
-                ? "READY"
-                : "MISSING CREDENTIALS"}
-            </strong>
-          </div>
-
-          <StatusBadge
-            label={
-              verificationReady
-                ? "Ready"
-                : "Missing"
-            }
-            tone={
-              verificationReady
-                ? "success"
-                : "warning"
-            }
-          />
-        </article>
+        <StatCard
+          icon="shield"
+          tone={
+            verificationReady
+              ? "green"
+              : "amber"
+          }
+          label="Private verification"
+          value={
+            verificationReady
+              ? "Ready"
+              : "Needs credentials"
+          }
+          badge={{
+            label: verificationReady
+              ? "Ready"
+              : "Missing",
+            tone: verificationReady
+              ? "success"
+              : "warning",
+          }}
+        />
       </section>
 
       <section className="dashboard-actions">
@@ -192,92 +257,39 @@ export default function Dashboard({
         </div>
 
         <div className="action-grid">
-          <button
-            type="button"
-            className="action-card"
+          <ActionCard
+            icon="credentials"
+            title="View Credentials"
+            description="Browse your safely stored credential metadata."
             onClick={() =>
               onNavigate("credentials")
             }
-          >
-            <span className="action-icon">
-              C
-            </span>
+          />
 
-            <span>
-              <strong>
-                View Credentials
-              </strong>
-
-              <small>
-                View your safely stored
-                credential metadata.
-              </small>
-            </span>
-
-            <span className="action-arrow">
-              →
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="action-card"
+          <ActionCard
+            icon="plus"
+            title="Obtain Credential"
+            description="Start an issuance flow with a trusted issuer."
             onClick={() =>
               onNavigate("issue")
             }
-          >
-            <span className="action-icon">
-              +
-            </span>
+          />
 
-            <span>
-              <strong>
-                Obtain Credential
-              </strong>
-
-              <small>
-                Start a credential issuance
-                flow with an issuer.
-              </small>
-            </span>
-
-            <span className="action-arrow">
-              →
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="action-card primary-action"
+          <ActionCard
+            icon="shield"
+            title="Verify Identity"
+            description="Inspect a request and create a privacy-preserving proof."
+            primary
             onClick={() =>
               onNavigate("verify")
             }
-          >
-            <span className="action-icon">
-              ZK
-            </span>
-
-            <span>
-              <strong>
-                Verify Identity
-              </strong>
-
-              <small>
-                Inspect a request and create
-                a privacy-preserving proof.
-              </small>
-            </span>
-
-            <span className="action-arrow">
-              →
-            </span>
-          </button>
+          />
         </div>
       </section>
 
       <section className="privacy-notice">
         <div className="privacy-notice-icon">
-          🔒
+          <Icon name="lock" size={20} />
         </div>
 
         <div>

@@ -12,6 +12,7 @@ import type {
   IssuanceKind,
   StartIssuanceResponse,
 } from "../types";
+import Icon from "../components/Icon";
 
 type IssueCredentialProps = {
   universityUrl: string;
@@ -722,7 +723,7 @@ function IssuanceCard({
                 className="issuance-explanation-icon"
                 aria-hidden="true"
               >
-                🔒
+                <Icon name="lock" size={16} />
               </span>
 
               <strong>
@@ -852,7 +853,7 @@ export default function IssueCredential({
           className="notice-icon"
           aria-hidden="true"
         >
-          i
+          <Icon name="info" size={20} />
         </div>
 
         <div>
@@ -875,7 +876,7 @@ export default function IssueCredential({
           className="issuance-privacy-banner-icon"
           aria-hidden="true"
         >
-          🔐
+          <Icon name="key" size={20} />
         </div>
 
         <div>

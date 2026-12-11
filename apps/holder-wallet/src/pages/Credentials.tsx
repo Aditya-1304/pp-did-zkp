@@ -1,5 +1,6 @@
 import type { CredentialSummary } from "../types";
 import CredentialCard from "../components/CredentialCard";
+import Icon from "../components/Icon";
 
 type Page =
   | "dashboard"
@@ -53,7 +54,7 @@ export default function Credentials({
           className="credential-privacy-banner-icon"
           aria-hidden="true"
         >
-          🔒
+          <Icon name="lock" size={20} />
         </div>
 
         <div>
@@ -77,7 +78,7 @@ export default function Credentials({
             className="empty-state-icon"
             aria-hidden="true"
           >
-            C
+            <Icon name="credentials" size={28} />
           </div>
 
           <h3>
@@ -103,7 +104,7 @@ export default function Credentials({
       ) : (
         <>
           <div className="credential-page-summary">
-            <div>
+            <div className="credential-page-count">
               <strong>
                 {credentials.length}
               </strong>{" "}
@@ -113,7 +114,8 @@ export default function Credentials({
                 : "s"} stored
             </div>
 
-            <div>
+            <div className="credential-page-hidden">
+              <Icon name="eye-off" size={15} />
               Sensitive claims remain hidden
             </div>
           </div>

@@ -7,6 +7,7 @@ import type {
 } from "../types";
 
 import StatusBadge from "../components/StatusBadge";
+import Icon from "../components/Icon";
 
 type SettingsProps = {
   status: WalletStatus;
@@ -248,13 +249,13 @@ export default function Settings({
             className="settings-lock"
             aria-hidden="true"
           >
-            ⚙
+            <Icon name="settings" size={20} />
           </span>
         </div>
 
         <div className="configuration-note">
           <div className="configuration-note-icon">
-            i
+            <Icon name="info" size={18} />
           </div>
 
           <p>
@@ -473,7 +474,7 @@ export default function Settings({
               className="settings-lock"
               aria-hidden="true"
             >
-              🔒
+              <Icon name="lock" size={20} />
             </span>
           </div>
 
@@ -514,7 +515,7 @@ export default function Settings({
 
       <section className="settings-information">
         <div className="information-icon">
-          i
+          <Icon name="info" size={18} />
         </div>
 
         <div>

@@ -1,0 +1,9 @@
+**/target
+**/node_modules
+**/dist
+.git
+experiments
+benchmark-results
+docs
+rust-toolchain.toml
+apps/holder-wallet

@@ -5,6 +5,7 @@ import type {
 import type {
   VerificationRequestInspection,
 } from "../types";
+import Icon from "./Icon";
 
 interface ConsentPanelProps {
   inspection:
@@ -214,7 +215,7 @@ export default function ConsentPanel({
 
       <div className="consent-security-note">
         <div className="consent-security-icon">
-          🔐
+          <Icon name="key" size={20} />
         </div>
 
         <div>

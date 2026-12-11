@@ -29,6 +29,9 @@ import Settings from "./pages/Settings";
 import LoadingState from "./components/LoadingState";
 import ErrorState from "./components/ErrorState";
 import StatusBadge from "./components/StatusBadge";
+import Icon, {
+  type IconName,
+} from "./components/Icon";
 
 const DEFAULT_UNIVERSITY_URL =
   "http://127.0.0.1:8101";
@@ -198,7 +201,9 @@ function LockedWallet({
         </div>
 
         <div className="auth-security-note">
-          <span>🔒</span>
+          <span className="auth-security-icon">
+            <Icon name="lock" size={16} />
+          </span>
 
           <p>
             Your password is used temporarily
@@ -301,32 +306,32 @@ function Navigation({
   const items: {
     page: Page;
     label: string;
-    short: string;
+    icon: IconName;
   }[] = [
     {
       page: "dashboard",
       label: "Dashboard",
-      short: "D",
+      icon: "dashboard",
     },
     {
       page: "credentials",
       label: "Credentials",
-      short: "C",
+      icon: "credentials",
     },
     {
       page: "issue",
       label: "Obtain Credential",
-      short: "+",
+      icon: "plus",
     },
     {
       page: "verify",
       label: "Private Verification",
-      short: "ZK",
+      icon: "shield",
     },
     {
       page: "settings",
       label: "Settings",
-      short: "S",
+      icon: "settings",
     },
   ];
 
@@ -372,7 +377,7 @@ function Navigation({
             }
           >
             <span className="nav-icon">
-              {item.short}
+              <Icon name={item.icon} />
             </span>
 
             <span>
@@ -384,7 +389,9 @@ function Navigation({
 
       <div className="sidebar-footer">
         <div className="sidebar-security">
-          <span>🔒</span>
+          <span className="sidebar-security-icon">
+            <Icon name="lock" size={16} />
+          </span>
 
           <div>
             <strong>
@@ -404,7 +411,7 @@ function Navigation({
             void onLock()
           }
         >
-          <span>↪</span>
+          <Icon name="logout" size={16} />
           Lock Wallet
         </button>
       </div>
